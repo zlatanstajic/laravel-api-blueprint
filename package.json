@@ -9,7 +9,7 @@
     "test:postman": "node scripts/gen-postman-collection.test.mjs"
   },
   "devDependencies": {
-    "concurrently": "^9.0.1",
+    "concurrently": "^10.1.0",
     "husky": "^9.1.7"
   }
 }
