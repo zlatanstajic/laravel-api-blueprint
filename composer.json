@@ -83,6 +83,7 @@
         ],
         "test": [
             "@test:audit",
+            "@test:postman",
             "@putenv CACHE_STORE=array",
             "@artisan:clear",
             "@test:rector",
@@ -96,6 +97,7 @@
             "@composer audit --locked --abandoned=fail --no-interaction",
             "npm audit --package-lock-only --include=dev --audit-level=low"
         ],
+        "test:postman": "npm run test:postman",
         "test:rector": "./vendor/bin/rector process --dry-run",
         "test:peck": "vendor/bin/peck",
         "test:pint": "./vendor/bin/pint --parallel --test",
