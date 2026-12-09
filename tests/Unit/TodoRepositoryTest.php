@@ -8,15 +8,12 @@ use App\Exceptions\Todo\TodoNotFoundException;
 use App\Models\Todo as BaseTodo;
 use App\Repositories\TodoRepository;
 use Illuminate\Container\Container;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\TestCase;
 
 class TodoStub extends BaseTodo
 {
-    public static $allReturn = null;
-
     public static $findOrFailReturn = null;
 
     public static $findOrFailThrow = false;
@@ -24,11 +21,6 @@ class TodoStub extends BaseTodo
     public static $createReturn = null;
 
     public static $destroyReturn = 0;
-
-    public static function all($columns = ['*'])
-    {
-        return self::$allReturn;
-    }
 
     public static function findOrFail($id, $columns = ['*'])
     {
@@ -57,28 +49,10 @@ class TodoRepositoryTest extends TestCase
 {
     protected function tearDown(): void
     {
-        TodoStub::$allReturn = null;
         TodoStub::$findOrFailReturn = null;
         TodoStub::$findOrFailThrow = false;
         TodoStub::$createReturn = null;
         TodoStub::$destroyReturn = 0;
-    }
-
-    public function test_get_all_returns_collection(): void
-    {
-        $coll = new Collection(['a']);
-
-        TodoStub::$allReturn = $coll;
-
-        $repo = new class extends TodoRepository
-        {
-            public function __construct()
-            {
-                $this->model = TodoStub::class;
-            }
-        };
-
-        $this->assertSame($coll, $repo->getAll());
     }
 
     public function test_find_by_id_returns_todo_when_found(): void

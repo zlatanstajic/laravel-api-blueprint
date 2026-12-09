@@ -21,13 +21,17 @@ class TodoRepository
     protected string $model = Todo::class;
 
     /**
-     * Get all todos.
+     * Get a stable, bounded page of todos.
      *
      * @return Collection<int, Todo>
      */
-    public function getAll(): Collection
+    public function getPage(int $page, int $perPage): Collection
     {
-        return $this->model::all();
+        return $this->model::query()
+            ->orderBy('id')
+            ->offset(($page - 1) * $perPage)
+            ->limit($perPage)
+            ->get();
     }
 
     /**

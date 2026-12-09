@@ -185,14 +185,18 @@ class TodoControllerTest extends TestCase
         $item = new Todo;
         $item->id = 1;
 
+        $request = Mockery::mock(Request::class);
+        $request->shouldReceive('validate')->once()->andReturn([]);
+
         $service = Mockery::mock(TodoService::class);
-        $service->shouldReceive('getAllTodos')
+        $service->shouldReceive('getTodos')
             ->once()
+            ->with(1, 50)
             ->andReturn([$item]);
 
         $controller = new TodoController($service);
 
-        $resp = $controller->index();
+        $resp = $controller->index($request);
 
         $this->assertInstanceOf(JsonResponse::class, $resp);
 
@@ -342,13 +346,17 @@ class TodoControllerTest extends TestCase
     public function test_index_handles_service_exception(): void
     {
         $service = Mockery::mock(TodoService::class);
-        $service->shouldReceive('getAllTodos')
+        $request = Mockery::mock(Request::class);
+        $request->shouldReceive('validate')->once()->andReturn([]);
+
+        $service->shouldReceive('getTodos')
             ->once()
+            ->with(1, 50)
             ->andThrow(new Exception('index fail'));
 
         $controller = new TodoController($service);
 
-        $resp = $controller->index();
+        $resp = $controller->index($request);
 
         $this->assertInstanceOf(JsonResponse::class, $resp);
         $this->assertSame(500, $resp->getStatusCode());

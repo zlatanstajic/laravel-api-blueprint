@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -13,6 +14,23 @@ use Tests\TestCase;
  */
 class ApiValidationTest extends TestCase
 {
+    /**
+     * Invalid pagination query inputs and their validation fields.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function invalidTodoListQueries(): array
+    {
+        return [
+            'page below minimum' => ['page=0', 'page'],
+            'non-integer page' => ['page=first', 'page'],
+            'page exceeds maximum safe offset' => ['page=10002', 'page'],
+            'page size below minimum' => ['per_page=0', 'per_page'],
+            'page size above maximum' => ['per_page=101', 'per_page'],
+            'non-integer page size' => ['per_page=many', 'per_page'],
+        ];
+    }
+
     /**
      * Token creation rejects invalid input with a 422.
      */
@@ -45,6 +63,17 @@ class ApiValidationTest extends TestCase
         $this->patchJson(route('todos.update', ['todo' => 1]), ['completed' => 'not-a-bool'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['completed']);
+    }
+
+    /** Todo list pagination rejects values outside the supported bounds. */
+    #[DataProvider('invalidTodoListQueries')]
+    public function test_todo_list_rejects_invalid_pagination(string $query, string $field): void
+    {
+        Sanctum::actingAs(new User);
+
+        $this->getJson('/api/todos?'.$query)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$field]);
     }
 
     /**
