@@ -59,7 +59,18 @@
               "path": [
                 "todos"
               ],
-              "query": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "per_page",
+                  "value": "1",
+                  "disabled": true
+                }
+              ],
               "variable": []
             },
             "auth": null,

@@ -18,16 +18,16 @@ class TodoServiceTest extends TestCase
         Mockery::close();
     }
 
-    public function test_get_all_todos_returns_collection(): void
+    public function test_get_todos_returns_page_collection(): void
     {
         $coll = new Collection([]);
 
         $repo = Mockery::mock(TodoRepository::class);
-        $repo->shouldReceive('getAll')->once()->andReturn($coll);
-
         $service = new TodoService($repo);
 
-        $this->assertSame($coll, $service->getAllTodos());
+        $repo->shouldReceive('getPage')->once()->with(1, 50)->andReturn($coll);
+
+        $this->assertSame($coll, $service->getTodos(1, 50));
     }
 
     public function test_get_todo_by_id_returns_todo(): void

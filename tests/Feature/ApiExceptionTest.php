@@ -29,7 +29,7 @@ class ApiExceptionTest extends TestCase
     public static function operations(): array
     {
         return [
-            'list' => ['GET', '/api/todos', TodoService::class, 'getAllTodos'],
+            'list' => ['GET', '/api/todos', TodoService::class, 'getTodos'],
             'create' => ['POST', '/api/todos', TodoService::class, 'createTodo'],
             'read' => ['GET', '/api/todos/1', TodoService::class, 'getTodoById'],
             'replace' => ['PUT', '/api/todos/1', TodoService::class, 'updateTodo'],
@@ -76,7 +76,7 @@ class ApiExceptionTest extends TestCase
         Sanctum::actingAs(new User);
         $mock = Mockery::mock(TodoService::class);
         $exception = new TypeError('Private type details');
-        $mock->shouldReceive('getAllTodos')->once()->andThrow($exception);
+        $mock->shouldReceive('getTodos')->once()->andThrow($exception);
         Log::shouldReceive('error')->once()->with('Unexpected API failure.', [
             'exception_type' => TypeError::class,
             'file' => $exception->getFile(),
