@@ -26,12 +26,21 @@ class TodoController extends Controller
     /**
      * Get all todos.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $data = $request->validate([
+            // At 100 items per page, page 10,001 caps the offset at one million rows.
+            'page' => ['sometimes', 'integer', 'min:1', 'max:10001'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         try {
             return $this->successResponse(
                 TodoResource::collection(
-                    $this->todoService->getAllTodos()
+                    $this->todoService->getTodos(
+                        (int) ($data['page'] ?? 1),
+                        (int) ($data['per_page'] ?? 50)
+                    )
                 )
             );
         } catch (Throwable $e) {

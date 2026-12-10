@@ -50,6 +50,60 @@ class TodoOwnershipTest extends TestCase
     }
 
     /**
+     * Todo list pages are stable, bounded, and scoped before applying offsets.
+     */
+    public function test_list_paginates_owner_todos_in_id_order(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $ownerTodos = collect();
+
+        for ($index = 0; $index < 3; $index++) {
+            $ownerTodos->push(Todo::factory()->create(['user_id' => $owner->id]));
+            Todo::factory()->create(['user_id' => $other->id]);
+        }
+
+        $this->withToken($owner->createToken('Test')->plainTextToken)
+            ->getJson(route('todos.index', ['page' => 1, 'per_page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $ownerTodos[0]->id)
+            ->assertJsonPath('data.1.id', $ownerTodos[1]->id);
+
+        $this->getJson(route('todos.index', ['page' => 2, 'per_page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $ownerTodos[2]->id);
+    }
+
+    /**
+     * The default list page never returns more than fifty todos.
+     */
+    public function test_list_uses_a_bounded_default_page_size(): void
+    {
+        $owner = User::factory()->create();
+        Todo::factory()->count(51)->create(['user_id' => $owner->id]);
+
+        $this->withToken($owner->createToken('Test')->plainTextToken)
+            ->getJson(route('todos.index'))
+            ->assertOk()
+            ->assertJsonCount(50, 'data');
+    }
+
+    /**
+     * The largest supported page offset is accepted.
+     */
+    public function test_list_accepts_the_largest_safe_page_offset(): void
+    {
+        $owner = User::factory()->create();
+        Todo::factory()->create(['user_id' => $owner->id]);
+        $this->withToken($owner->createToken('Test')->plainTextToken)
+            ->getJson(route('todos.index', ['page' => 10001, 'per_page' => 100]))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    /**
      * Reading, updating, and deleting another user's todo leave it intact.
      */
     #[DataProvider('foreignTodoRequests')]

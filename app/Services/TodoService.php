@@ -19,13 +19,13 @@ class TodoService
     }
 
     /**
-     * Get all todos.
+     * Get one page of todos.
      *
      * @return Collection<int, Todo>
      */
-    public function getAllTodos()
+    public function getTodos(int $page, int $perPage): Collection
     {
-        return $this->todoRepository->getAll();
+        return $this->todoRepository->getPage($page, $perPage);
     }
 
     /**

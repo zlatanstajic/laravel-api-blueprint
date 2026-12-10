@@ -152,13 +152,15 @@ All routes are throttled to 60 requests per minute. Token issuance is throttled 
 |---|---|---|---|
 | `GET` | `/api/` | Public | Welcome message |
 | `POST` | `/api/tokens` | Public | Exchange `email` and `password` for a bearer token |
-| `GET` | `/api/todos` | Bearer | List the authenticated user's todos |
+| `GET` | `/api/todos` | Bearer | List one page of the authenticated user's todos |
 | `POST` | `/api/todos` | Bearer | Create a todo |
 | `GET` | `/api/todos/{id}` | Bearer | Read a single todo |
 | `PUT`/`PATCH` | `/api/todos/{id}` | Bearer | Update a todo |
 | `DELETE` | `/api/todos/{id}` | Bearer | Soft delete a todo |
 
 Unknown email addresses and incorrect passwords both return `401` with `{"error":"Invalid credentials"}` in English. Since API version 1.1.0, an unknown email no longer returns a distinct 404 response. Unknown-email attempts also perform password hashing with the configured algorithm and cost to avoid the fast rejection path. This reduces timing differences; it does not guarantee identical response times, especially when existing password hashes use older costs.
+
+Todo listing accepts optional `page` and `per_page` query parameters. Both must be positive integers; `per_page` is capped at 100, and `page` is capped at 10,001 to limit the SQL offset to one million rows. Defaults are page 1 and 50 todos per page. Results are ordered by ascending ID, and the response retains the existing `data` array of Todo resources.
 
 ### Todo Fields
 
@@ -188,6 +190,13 @@ Use the returned bearer token to call protected endpoints:
 
 ```bash
 curl http://localhost:8000/api/todos \
+    -H "Authorization: Bearer <token>"
+```
+
+Request a later page with a smaller page size:
+
+```bash
+curl 'http://localhost:8000/api/todos?page=2&per_page=20' \
     -H "Authorization: Bearer <token>"
 ```
 
@@ -293,7 +302,7 @@ Run the complete quality suite:
 composer run test
 ```
 
-This first runs Composer and npm dependency audits, then checks Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Sloppy blocks on high or critical findings; medium findings remain advisory. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
+This first runs Composer and npm dependency audits, then the Postman exporter tests, Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Run `composer test:postman` to run only the dependency-free exporter tests. Sloppy blocks on high or critical findings; medium findings remain advisory. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
 
 ```bash
 composer run fix
@@ -312,7 +321,7 @@ php artisan test --compact tests/Unit/TodoServiceTest.php
 php artisan test --compact --filter=test_name
 ```
 
-Individual gate steps are available as `composer test:audit`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`.
+Individual gate steps are available as `composer test:audit`, `composer test:postman`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`.
 
 ### Git Hooks
 
