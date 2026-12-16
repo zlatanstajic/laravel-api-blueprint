@@ -20,6 +20,7 @@ A token-authenticated Laravel REST API for managing personal todo items. Laravel
   - [Requirements](#requirements)
   - [Local Setup](#local-setup)
 - [Usage](#usage)
+- [API Deployment](#api-deployment)
 - [API](#api)
   - [Endpoints](#endpoints)
   - [Todo Fields](#todo-fields)
@@ -72,7 +73,7 @@ A token-authenticated Laravel REST API for managing personal todo items. Laravel
 - PHP 8.5.x only, with the extensions required by [`composer.json`](composer.json), for both the CLI and web server
 - PDO SQLite for the default database and isolated integration tests, plus PCOV or Xdebug with coverage enabled for the mandatory coverage check
 - Composer 2.9.5 (the version verified with this project's audit exception configuration)
-- Node.js 20 or newer with npm, for the Husky Git hooks and Postman generation
+- Node.js 22.12.0 or newer with npm, for Husky Git hooks, Postman generation, and the concurrent local server processes; `package.json` declares this minimum and CI uses Node.js 22
 - Aspell with an English dictionary for Peck's spelling check
 - Python 3 with [Pillow](https://pypi.org/project/pillow/), only to regenerate the [Open Graph image](#open-graph-image)
 
@@ -137,6 +138,41 @@ The application is available at `http://localhost:8000` by default. To start onl
 ```bash
 php artisan serve
 ```
+
+[⬆ back to top](#table-of-contents)
+
+---
+
+## API Deployment
+
+This repository is a reference application. Its GitHub Actions workflow deploys the static documentation to GitHub Pages; hosting the PHP API requires a separate deployment process.
+
+### Runtime and release preparation
+
+1. Validate the release with `composer test` in a development or CI environment containing development dependencies, Node.js, a coverage driver, and spelling tools.
+2. Serve the API with PHP 8.5.x and the required Composer extensions. Configure the web server's document root as `public/` and allow the application user to write to `storage/` and `bootstrap/cache/`. Use durable database storage; SQLite is the default, and its file and parent directory must be writable by the application user.
+3. Supply private runtime configuration through the hosting environment: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, a securely generated `APP_KEY`, and the database settings (`DB_CONNECTION`, `DB_DATABASE`, and any credentials required by the chosen driver). Preserve the application key across releases. Review `CACHE_STORE`, `SESSION_DRIVER`, and `QUEUE_CONNECTION`; their defaults use database tables created by migrations. Keep credentials outside version control.
+4. Back up the database before migrations. From the release's project root, install the locked production dependencies, apply migrations, and cache the release configuration:
+
+   ```bash
+   composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+   php artisan migrate --force --no-interaction
+   php artisan optimize --no-interaction
+   ```
+
+   Configure the environment before caching it. Use `composer setup` only for disposable local data: it recreates and seeds the configured database. Provision deployed users through a separately reviewed process rather than the local demo seeders.
+
+### Scheduler and workers
+
+Configure the hosting scheduler to run `php artisan schedule:run` every minute from the active release's project root, using PHP 8.5 and the application's runtime environment. The daily task in [`routes/console.php`](routes/console.php) runs `sanctum:prune-expired --hours=24`, removing token records that have been expired for more than 24 hours. Authentication rejects expired tokens even before cleanup runs. Verify the configured schedule with `php artisan schedule:list`.
+
+The current API has no application jobs to process, so it does not require a queue worker. The queue listener launched by `composer serve` is part of the local development command. If queued work is added, configure a supervised worker and restart it during releases.
+
+### Verification and rollback
+
+After switching to a release, check `/up` for successful application boot and `/api/` for the expected JSON welcome message. The health route does not prove database connectivity. Verify login and a protected todo request with a dedicated account to exercise authentication and persistence; keep todo routes behind `auth:sanctum`.
+
+Retain the previous release and database backup. Roll back application code only when it remains compatible with the migrated schema, and regenerate its caches with its runtime configuration. Review each migration before deciding whether to reverse it or restore a database backup; restoring a backup discards writes made after that backup. This repository provides no automated API rollback process.
 
 [⬆ back to top](#table-of-contents)
 
@@ -302,7 +338,7 @@ Run the complete quality suite:
 composer run test
 ```
 
-This first runs Composer and npm dependency audits, then the Postman exporter tests, Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Run `composer test:postman` to run only the dependency-free exporter tests. Sloppy blocks on high or critical findings; medium findings remain advisory. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
+This first runs Composer and npm dependency audits, then the Postman exporter tests, Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Run `composer test:postman` to run only the dependency-free exporter tests. Sloppy blocks on medium, high, or critical findings. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
 
 ```bash
 composer run fix
@@ -325,13 +361,13 @@ Individual gate steps are available as `composer test:audit`, `composer test:pos
 
 ### Git Hooks
 
-The Husky hook at [`.husky/pre-commit`](.husky/pre-commit) runs `composer run test`, including both dependency audits and Sloppy, before each commit. [`.husky/pre-push`](.husky/pre-push) runs `composer run test:sloppy` before each push. The hooks are installed by npm's `prepare` script when dependencies are installed. To install or refresh them explicitly, run:
+The Husky hook at [`.husky/pre-commit`](.husky/pre-commit) runs `composer run test`, including both dependency audits and Sloppy, before each commit. Husky is installed by npm's `prepare` script when dependencies are installed. To install or refresh it explicitly, run:
 
 ```bash
 npm run prepare
 ```
 
-A failing check aborts the commit or push. Run `composer run test` or `composer run test:sloppy` directly to reproduce the failure. Bypass the hook for a single commit only when necessary with:
+A failing check aborts the commit. Run `composer run test` or `composer run test:sloppy` directly to reproduce the failure. Bypass the hook for a single commit only when necessary with:
 
 ```bash
 git commit --no-verify

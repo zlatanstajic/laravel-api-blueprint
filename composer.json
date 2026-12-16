@@ -102,7 +102,7 @@
         "test:peck": "vendor/bin/peck",
         "test:pint": "./vendor/bin/pint --parallel --test",
         "test:phpstan": "vendor/bin/phpstan analyse",
-        "test:sloppy": "vendor/bin/sloppy scan --no-interaction --fail-on=high",
+        "test:sloppy": "vendor/bin/sloppy scan --no-interaction --fail-on=medium",
         "test:phpunit": "php artisan test --coverage --min=100",
         "fix": [
             "@fix:rector",
@@ -127,11 +127,13 @@
         }
     },
     "config": {
-        "audit": {
-            "ignore-abandoned": {
-                "symplify/rule-doc-generator-contracts": {
-                    "apply": "audit",
-                    "reason": "Required by driftingly/rector-laravel, including release 2.7.3; no replacement is suggested. Development tooling only. Remove this exception when upstream drops the dependency."
+        "policy": {
+            "abandoned": {
+                "ignore": {
+                    "symplify/rule-doc-generator-contracts": {
+                        "on-block": false,
+                        "reason": "Required by driftingly/rector-laravel, including release 2.7.3; no replacement is suggested. Development tooling only. Remove this exception when upstream drops the dependency."
+                    }
                 }
             }
         },

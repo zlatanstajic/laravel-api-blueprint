@@ -56,8 +56,6 @@ class TodoController extends Controller
         try {
             $todo = $this->todoService->getTodoById($id);
 
-            throw_unless($todo, TodoNotFoundException::class);
-
             return $this->successResponse(new TodoResource($todo));
         } catch (TodoNotFoundException $e) {
             return $this->errorResponse($e->getMessage(), Response::HTTP_NOT_FOUND);
@@ -117,7 +115,7 @@ class TodoController extends Controller
     public function destroy(int $id): JsonResponse
     {
         try {
-            throw_unless($this->todoService->deleteTodo($id), TodoDeleteFailedException::class);
+            $this->todoService->deleteTodo($id);
 
             return $this->successResponse();
         } catch (TodoDeleteFailedException $e) {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Exceptions\Todo\TodoDeleteFailedException;
+use App\Exceptions\Todo\TodoNotFoundException;
 use App\Http\Controllers\TodoController;
 use App\Models\Todo;
 use App\Services\TodoService;
@@ -219,7 +221,7 @@ class TodoControllerTest extends TestCase
 
         $service = Mockery::mock(TodoService::class);
         $service->shouldReceive('getTodoById')->once()->with(5)
-            ->andReturnNull();
+            ->andThrow(new TodoNotFoundException);
 
         $controller = new TodoController($service);
 
@@ -319,7 +321,7 @@ class TodoControllerTest extends TestCase
 
         $service = Mockery::mock(TodoService::class);
         $service->shouldReceive('deleteTodo')->once()->with(9)
-            ->andReturnFalse();
+            ->andThrow(new TodoDeleteFailedException);
 
         $controller = new TodoController($service);
 
@@ -332,8 +334,7 @@ class TodoControllerTest extends TestCase
     public function test_destroy_returns_success_when_deleted(): void
     {
         $service = Mockery::mock(TodoService::class);
-        $service->shouldReceive('deleteTodo')->once()->with(8)
-            ->andReturnTrue();
+        $service->shouldReceive('deleteTodo')->once()->with(8);
 
         $controller = new TodoController($service);
 

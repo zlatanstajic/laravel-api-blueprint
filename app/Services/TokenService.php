@@ -8,6 +8,7 @@ use App\Exceptions\User\UserInvalidCredentialsException;
 use App\Models\User;
 use App\Repositories\UserRepository;
 use Illuminate\Support\Facades\Hash;
+use SensitiveParameter;
 
 /**
  * TokenService handles user authentication logic.
@@ -24,7 +25,7 @@ class TokenService
      *
      * @throws UserInvalidCredentialsException
      */
-    public function authenticate(string $email, string $password): string
+    public function authenticate(string $email, #[SensitiveParameter] string $password): string
     {
         $user = $this->userRepository->findByEmail($email);
 
@@ -36,7 +37,7 @@ class TokenService
     /**
      * Verify user password.
      */
-    private function verifyPassword(?User $user, string $password): bool
+    private function verifyPassword(?User $user, #[SensitiveParameter] string $password): bool
     {
         if (! $user) {
             // Match password verification work without keeping a dummy credential.

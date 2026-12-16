@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Todo\TodoDeleteFailedException;
+use App\Exceptions\Todo\TodoNotFoundException;
 use App\Models\Todo;
 use App\Repositories\TodoRepository;
 use Illuminate\Database\Eloquent\Collection;
@@ -31,9 +33,13 @@ class TodoService
     /**
      * Get todo by ID.
      */
-    public function getTodoById(int $id): ?Todo
+    public function getTodoById(int $id): Todo
     {
-        return $this->todoRepository->findById($id);
+        $todo = $this->todoRepository->findById($id);
+
+        throw_unless($todo, TodoNotFoundException::class);
+
+        return $todo;
     }
 
     /**
@@ -59,8 +65,8 @@ class TodoService
     /**
      * Delete a todo.
      */
-    public function deleteTodo(int $id): bool
+    public function deleteTodo(int $id): void
     {
-        return $this->todoRepository->delete($id);
+        throw_unless($this->todoRepository->delete($id), TodoDeleteFailedException::class);
     }
 }
