@@ -19,7 +19,7 @@ composer setup       # Fresh install: deps, key, migrate:fresh --seed, ide-helpe
 php artisan docs:build   # Static OpenAPI site into build/docs (git-ignored); what CI deploys to Pages
 ```
 
-Individual gate steps are `composer test:audit`, `composer test:postman`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Dependency audits include development dependencies and block on any reported vulnerability or registry failure; Composer also blocks abandoned packages except its documented Rector dependency exception. The Postman exporter tests run through the existing npm script. Sloppy blocks medium, high, and critical findings. Husky runs the full gate before both commits and pushes. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
+Individual gate steps are `composer test:audit`, `composer test:postman`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Dependency audits include development dependencies and block on any reported vulnerability or registry failure; Composer also blocks abandoned packages except its documented Rector dependency exception. The Postman exporter tests run through the existing npm script. Sloppy blocks medium, high, and critical findings. Husky runs the full gate before commits through the pre-commit hook. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
 
 ```bash
 php artisan test --compact tests/Unit/TodoServiceTest.php
@@ -195,7 +195,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Deployment
 
-- Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
+- This repository is a reference API. Its GitHub Actions workflow deploys the static documentation to GitHub Pages; hosting the PHP API requires a separate deployment process. See [API Deployment](README.md#api-deployment) for the documented runtime and release guidance.
 
 === tests rules ===
 
