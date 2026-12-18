@@ -116,7 +116,10 @@ class TokenAuthenticationTest extends TestCase
         ])->assertOk()->assertJsonStructure(['data' => ['token']]);
 
         $this->withToken($response->json('data.token'))->getJson('/api/todos')
-            ->assertOk()->assertExactJson(['data' => []]);
+            ->assertOk()
+            ->assertJsonStructure(['data', 'links', 'meta'])
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.total', 0);
         $this->assertDatabaseCount('personal_access_tokens', 1);
     }
 

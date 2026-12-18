@@ -196,7 +196,7 @@ All routes are throttled to 60 requests per minute. Token issuance is throttled 
 
 Unknown email addresses and incorrect passwords both return `401` with `{"error":"Invalid credentials"}` in English. Since API version 1.1.0, an unknown email no longer returns a distinct 404 response. Unknown-email attempts also perform password hashing with the configured algorithm and cost to avoid the fast rejection path. This reduces timing differences; it does not guarantee identical response times, especially when existing password hashes use older costs.
 
-Todo listing accepts optional `page` and `per_page` query parameters. Both must be positive integers; `per_page` is capped at 100, and `page` is capped at 10,001 to limit the SQL offset to one million rows. Defaults are page 1 and 50 todos per page. Results are ordered by ascending ID, and the response retains the existing `data` array of Todo resources.
+Todo listing accepts optional `page` and `per_page` query parameters. Both must be positive integers; `per_page` is capped at 100, and `page` is capped at 10,001 to limit the SQL offset to one million rows. Defaults are page 1 and 50 todos per page. Results are ordered by ascending ID, and, since API version 2.0.0, the response uses Laravel's paginated resource format: the Todo resources are in `data`, the `first`, `last`, `prev` and `next` URLs (each carrying `per_page`) are in `links`, and `current_page`, `from`, `last_page`, `links`, `path`, `per_page`, `to` and `total` are in `meta`.
 
 ### Todo Fields
 

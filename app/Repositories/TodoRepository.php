@@ -6,8 +6,8 @@ namespace App\Repositories;
 
 use App\Exceptions\Todo\TodoNotFoundException;
 use App\Models\Todo;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -23,15 +23,13 @@ class TodoRepository
     /**
      * Get a stable, bounded page of todos.
      *
-     * @return Collection<int, Todo>
+     * @return LengthAwarePaginator<int, Todo>
      */
-    public function getPage(int $page, int $perPage): Collection
+    public function getPage(int $page, int $perPage): LengthAwarePaginator
     {
         return $this->model::query()
             ->orderBy('id')
-            ->offset(($page - 1) * $perPage)
-            ->limit($perPage)
-            ->get();
+            ->paginate(perPage: $perPage, page: $page);
     }
 
     /**
