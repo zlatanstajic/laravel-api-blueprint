@@ -59,6 +59,7 @@ php artisan test --compact --filter=test_name
 
 - `tests/Unit` extends `PHPUnit\Framework\TestCase` directly (not `Tests\TestCase`) and drives repositories through hand-written subclasses such as `TodoStub`, which override `findOrFail()`, `create()`, and `destroy()` with static fixtures. Service tests mock repository methods, including `getPage()`. There is no `RefreshDatabase` or migration run; some tests bind a minimal container for framework helpers.
 - Follow that pattern for new unit tests rather than reaching for a database. Reset the stub's static properties in `setUp()`; leftover state leaks between tests.
+- Tests run in random order (`phpunit.xml`). A plain-PHPUnit unit test swaps a fresh mock into a facade in `setUp()` (`Hash::swap`, `Log::swap`, `Auth::swap`) before calling `shouldReceive`, and closes Mockery in `tearDown()` (or uses `MockeryPHPUnitIntegration`), because a preceding feature test leaves the facade bound to a flushed application.
 - `tests/Feature` extends `Tests\TestCase`. `TodoOwnershipTest` and `TokenAuthenticationTest` use real database records and `RefreshDatabase`, explicitly setting SQLite `:memory:` and clearing the connection URL before migrations. Other feature tests can use stubs or mocks without a database. Keep database integration tests isolated from the configured application database, and do not convert the existing stub-based unit tests to them.
 
 ## User-facing strings live in translation files

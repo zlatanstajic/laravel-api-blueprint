@@ -9,13 +9,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Mockery;
+use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
 
 class UserScopeTest extends TestCase
 {
-    protected function tearDown(): void
+    use MockeryPHPUnitIntegration;
+
+    protected function setUp(): void
     {
-        Mockery::close();
+        parent::setUp();
+
+        Auth::swap(Mockery::mock(\Illuminate\Contracts\Auth\Guard::class));
     }
 
     public function test_apply_does_nothing_when_not_authenticated(): void
@@ -29,9 +34,6 @@ class UserScopeTest extends TestCase
 
         $scope = new UserScope;
         $scope->apply($builder, $model);
-
-        // If no exception and no where call, test passes.
-        $this->assertTrue(true);
     }
 
     public function test_apply_adds_where_when_authenticated(): void
@@ -49,7 +51,5 @@ class UserScopeTest extends TestCase
 
         $scope = new UserScope;
         $scope->apply($builder, $model);
-
-        $this->assertTrue(true);
     }
 }

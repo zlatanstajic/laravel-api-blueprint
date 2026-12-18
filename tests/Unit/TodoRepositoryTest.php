@@ -10,6 +10,7 @@ use App\Repositories\TodoRepository;
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
+use Mockery;
 use PHPUnit\Framework\TestCase;
 
 class TodoStub extends BaseTodo
@@ -47,12 +48,21 @@ class TodoStub extends BaseTodo
 
 class TodoRepositoryTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Log::swap(Mockery::spy(\Psr\Log\LoggerInterface::class));
+    }
+
     protected function tearDown(): void
     {
         TodoStub::$findOrFailReturn = null;
         TodoStub::$findOrFailThrow = false;
         TodoStub::$createReturn = null;
         TodoStub::$destroyReturn = 0;
+
+        Mockery::close();
     }
 
     public function test_find_by_id_returns_todo_when_found(): void
