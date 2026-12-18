@@ -11,13 +11,15 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * TodoFactory
  *
  * Factory for creating Todo model instances for testing and seeding.
+ *
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Todo>
  */
 class TodoFactory extends Factory
 {
     /**
      * The name of the factory's corresponding model.
      *
-     * @var string
+     * @var class-string<Todo>
      */
     protected $model = Todo::class;
 

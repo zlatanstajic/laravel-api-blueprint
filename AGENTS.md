@@ -36,7 +36,7 @@ php artisan test --compact --filter=test_name
 
 - `Todo::booted()` adds `App\Models\Scopes\UserScope`, which appends `where user_id = Auth::id()` — **but only when `Auth::check()` is true**. With no authenticated user the scope adds nothing and every todo in the table is visible.
 - That means ownership is not enforced at the repository or service layer at all. `TodoRepository::getPage()` applies ID ordering, offset, and limit to a model query; item operations use `findOrFail()` and `destroy()`. All rely on the model's global scope for ownership, so correctness depends on the request being authenticated by `auth:sanctum`. Never expose a todo route outside that middleware group, and never call the repository from an unauthenticated context (console command, queued job, seeder) expecting it to be owner-scoped.
-- `user_id` is assigned in `TodoController::store()` from `$request->user()->id` after validation. It is deliberately absent from the validation rules: do not add it, or a client could create todos for another user.
+- `TodoController::store()` assigns `user_id` from the authenticated request user after validation and throws `AuthenticationException` (JSON 401) when none is resolved. `user_id` is deliberately absent from the validation rules: do not add it, or a client could create todos for another user.
 - `TodoSeeder` and `TodoFactory` bypass all of this — the factory assigns `user_id` with `numberBetween(1, 2)`, which only lines up because `UserSeeder` creates exactly two users. Change one and you must change the other.
 
 ## Layering: Controller to Service to Repository to Model
@@ -69,7 +69,7 @@ php artisan test --compact --filter=test_name
 ## Conventions
 
 - Every PHP file starts with `declare(strict_types=1);`. Rector's PHP sets and the Laravel set list run in the gate, so hand-written code that Rector would rewrite fails `composer test:rector`; run `composer fix` first.
-- PHPStan runs at level 6 over `app` with Larastan. Do not add entries to `ignoreErrors`; fix the type instead.
+- PHPStan runs at level 8 over `app`, `database` and `routes` with Larastan. Do not add `ignoreErrors` entries or a baseline; fix the type instead.
 - Formatting is Laravel Pint with the custom rules in [`pint.json`](pint.json). Classes and public methods carry short docblocks — match the surrounding density rather than stripping them.
 - Routes live in `routes/api.php` under a `throttle:60,1,api:` group, with a stricter `throttle:3,1,tokens:` on `POST /api/tokens`. Keep the key prefixes distinct so the counters cannot collide. Named routes follow `resource.action`.
 - The default database is SQLite at `database/database.sqlite`, created by `composer setup`. `composer setup` runs `migrate:fresh` and destroys existing local data.

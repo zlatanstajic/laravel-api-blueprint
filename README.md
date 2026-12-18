@@ -59,7 +59,7 @@ A token-authenticated Laravel REST API for managing personal todo items. Laravel
 - **Authentication:** Laravel Sanctum personal access tokens
 - **Database:** SQLite by default; any Laravel-supported driver via `.env`
 - **Testing:** PHPUnit with a required minimum coverage of 100%
-- **Quality:** Rector, Peck, Laravel Pint, PHPStan/Larastan (level 6), and Sloppy
+- **Quality:** Rector, Peck, Laravel Pint, PHPStan/Larastan (level 8), and Sloppy
 - **Documentation:** Scramble (OpenAPI) and Laravel Boost
 
 [⬆ back to top](#table-of-contents)
