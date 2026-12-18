@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 
@@ -37,6 +41,14 @@ class AppServiceProvider extends ServiceProvider
             abort_unless(is_int($id), 404);
 
             return $id;
+        });
+
+        RateLimiter::for('tokens-email', static function (Request $request): Limit {
+            $email = $request->input('email');
+
+            return is_string($email)
+                ? Limit::perMinute(5)->by('tokens-email:'.Str::lower($email))
+                : Limit::none();
         });
 
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);

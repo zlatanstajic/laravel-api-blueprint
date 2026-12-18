@@ -35,6 +35,7 @@ class ApiExceptionTest extends TestCase
             'replace' => ['PUT', '/api/todos/1', TodoService::class, 'updateTodo'],
             'update' => ['PATCH', '/api/todos/1', TodoService::class, 'updateTodo'],
             'delete' => ['DELETE', '/api/todos/1', TodoService::class, 'deleteTodo'],
+            'revoke' => ['DELETE', '/api/tokens/current', TokenService::class, 'revokeCurrentToken'],
             'token' => ['POST', '/api/tokens', TokenService::class, 'authenticate'],
         ];
     }

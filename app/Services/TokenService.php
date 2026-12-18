@@ -35,6 +35,14 @@ class TokenService
     }
 
     /**
+     * Revoke the access token used for the current request.
+     */
+    public function revokeCurrentToken(User $user): void
+    {
+        $user->currentAccessToken()->delete();
+    }
+
+    /**
      * Verify user password.
      */
     private function verifyPassword(?User $user, #[SensitiveParameter] string $password): bool

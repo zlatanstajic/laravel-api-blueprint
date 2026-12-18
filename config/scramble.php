@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
+use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
 
 return [
     /*
@@ -16,6 +17,8 @@ return [
      * matcher, so when implementing your own, make sure you use this config if needed.
      */
     'api_domain' => null,
+
+    'security_strategy' => MiddlewareAuthSecurityStrategy::class,
 
     /*
      * The path where your OpenAPI specification will be exported.
