@@ -283,6 +283,33 @@
               }
             }
           ]
+        },
+        {
+          "name": "Revoke the token used for this request",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/tokens/current",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tokens",
+                "current"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "auth": null,
+            "body": {}
+          },
+          "response": []
         }
       ]
     }

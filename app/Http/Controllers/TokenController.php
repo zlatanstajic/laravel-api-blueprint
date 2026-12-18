@@ -28,7 +28,7 @@ class TokenController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:5'],
+            'password' => ['required', 'string'],
         ]);
 
         try {
@@ -40,6 +40,20 @@ class TokenController extends Controller
             ]);
         } catch (UserInvalidCredentialsException $e) {
             return $this->errorResponse($e->getMessage(), Response::HTTP_UNAUTHORIZED);
+        } catch (Throwable $e) {
+            return $this->serverErrorResponse($e);
+        }
+    }
+
+    /**
+     * Revoke the token used for this request.
+     */
+    public function destroy(Request $request): Response
+    {
+        try {
+            $this->tokenService->revokeCurrentToken($request->user());
+
+            return response()->noContent();
         } catch (Throwable $e) {
             return $this->serverErrorResponse($e);
         }

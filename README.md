@@ -180,7 +180,7 @@ Retain the previous release and database backup. Roll back application code only
 
 ## API
 
-All routes are throttled to 60 requests per minute. Token issuance is throttled to 3 requests per minute. The two throttles use separate counters: token attempts also count once toward the global limit, while other API requests do not consume the token allowance. Todo routes require the `auth:sanctum` middleware and operate exclusively on the authenticated user's records.
+All routes are throttled to 60 requests per minute. Token issuance is throttled to 3 requests per minute per IP address and to 5 requests per minute per email address. The email limit applies across IP addresses and ignores letter case, and every attempt counts, successful or not. The throttles use separate counters: token attempts also count once toward the global limit, while other API requests do not consume the token allowance. Todo routes require the `auth:sanctum` middleware and operate exclusively on the authenticated user's records.
 
 ### Endpoints
 
@@ -188,6 +188,7 @@ All routes are throttled to 60 requests per minute. Token issuance is throttled 
 |---|---|---|---|
 | `GET` | `/api/` | Public | Welcome message |
 | `POST` | `/api/tokens` | Public | Exchange `email` and `password` for a bearer token |
+| `DELETE` | `/api/tokens/current` | Bearer | Revoke the token used for this request |
 | `GET` | `/api/todos` | Bearer | List one page of the authenticated user's todos |
 | `POST` | `/api/todos` | Bearer | Create a todo |
 | `GET` | `/api/todos/{id}` | Bearer | Read a single todo |
@@ -220,7 +221,7 @@ curl -X POST http://localhost:8000/api/tokens \
     -d '{"email":"<your-admin-email>","password":"secret"}'
 ```
 
-Tokens expire after 24 hours. Sanctum rejects expired or revoked tokens, invalid secrets, and tokens belonging to deleted users.
+Tokens expire after 24 hours. Sanctum rejects expired or revoked tokens, invalid secrets, and tokens belonging to deleted users. Revoking a token returns `204` with no body and leaves the user's other tokens valid.
 
 Use the returned bearer token to call protected endpoints:
 
