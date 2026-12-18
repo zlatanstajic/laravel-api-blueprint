@@ -19,7 +19,7 @@ composer setup       # Fresh install: deps, key, migrate:fresh --seed, ide-helpe
 php artisan docs:build   # Static OpenAPI site into build/docs (git-ignored); what CI deploys to Pages
 ```
 
-Individual gate steps are `composer test:audit`, `composer test:postman`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Dependency audits include development dependencies and block on any reported vulnerability or registry failure; Composer also blocks abandoned packages except its documented Rector dependency exception. The Postman exporter tests run through the existing npm script. Sloppy blocks medium, high, and critical findings. Husky runs the full gate before both commits and pushes. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
+Individual gate steps are `composer test:audit`, `composer test:postman`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Dependency audits include development dependencies and block on any reported vulnerability or registry failure; Composer also blocks abandoned packages except its documented Rector dependency exception. The Postman exporter tests run through the existing npm script. Sloppy blocks medium, high, and critical findings. Husky runs the full gate before commits through the pre-commit hook. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
 
 ```bash
 php artisan test --compact tests/Unit/TodoServiceTest.php
