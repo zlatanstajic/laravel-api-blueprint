@@ -1,8 +1,8 @@
 # Laravel API Blueprint
 
-[![Quality and docs](https://github.com/zlatanstajic/laravel-api-blueprint/actions/workflows/docs.yml/badge.svg?branch=master)](https://github.com/zlatanstajic/laravel-api-blueprint/actions/workflows/docs.yml)
+[![Tests: PHPUnit](https://img.shields.io/badge/Tests-PHPUnit-brightgreen.svg)](phpunit.xml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
-[![Coverage required: 100%](https://img.shields.io/badge/Coverage%20required-100%25-brightgreen.svg)](composer.json)
+[![Coverage: 100%](https://img.shields.io/badge/Coverage-100%25-brightgreen.svg)](composer.json)
 [![PHP 8.5](https://img.shields.io/badge/PHP-8.5-blue.svg)](https://www.php.net/)
 [![Laravel 13](https://img.shields.io/badge/Laravel-13-red.svg)](https://laravel.com/)
 
