@@ -195,7 +195,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Deployment
 
-- Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
+repository reference API. Its GitHub Actions workflow deploys static documentation GitHub Pages; hosting PHP API requires separate deployment process. See [API Deployment](README.md#api-deployment) for documented runtime and release guidance.
 
 === tests rules ===
 
