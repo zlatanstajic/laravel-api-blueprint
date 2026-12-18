@@ -34,7 +34,7 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'email_verified_at' => null,
         ]);
     }
@@ -44,7 +44,7 @@ class UserFactory extends Factory
      */
     public function admin(): static
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'name' => config('app.admin.name'),
             'email' => config('app.admin.email'),
             'password' => Hash::make(config('app.admin.password')),

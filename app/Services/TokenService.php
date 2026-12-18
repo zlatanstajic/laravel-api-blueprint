@@ -39,7 +39,7 @@ class TokenService
      */
     private function verifyPassword(?User $user, #[SensitiveParameter] string $password): bool
     {
-        if (! $user) {
+        if (! $user instanceof User) {
             // Match password verification work without keeping a dummy credential.
             Hash::make('Authentication timing padding');
 

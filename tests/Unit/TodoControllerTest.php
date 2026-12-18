@@ -160,7 +160,7 @@ class TodoControllerTest extends TestCase
                 return $value;
             }
 
-            private function normalizeStatus($status)
+            private function normalizeStatus($status): int
             {
                 if (! is_int($status) || $status < 100 || $status > 599) {
                     return 500;
@@ -169,9 +169,9 @@ class TodoControllerTest extends TestCase
                 return $status;
             }
         });
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'ok';
             }
@@ -217,9 +217,9 @@ class TodoControllerTest extends TestCase
     public function test_show_returns_not_found_when_missing(): void
     {
         $c = Container::getInstance();
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'not found';
             }
@@ -279,7 +279,7 @@ class TodoControllerTest extends TestCase
         $service = Mockery::mock(TodoService::class);
         $service->shouldReceive('createTodo')
             ->once()
-            ->withArgs(fn ($arg) => isset($arg['user_id']))
+            ->withArgs(fn ($arg): bool => isset($arg['user_id']))
             ->andReturn($created);
 
         $controller = new TodoController($service);
@@ -317,9 +317,9 @@ class TodoControllerTest extends TestCase
     public function test_destroy_throws_when_delete_fails(): void
     {
         $c = Container::getInstance();
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'failed';
             }

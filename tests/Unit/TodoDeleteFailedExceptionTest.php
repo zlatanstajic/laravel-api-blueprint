@@ -17,9 +17,9 @@ class TodoDeleteFailedExceptionTest extends TestCase
         $c = new Container;
         Container::setInstance($c);
 
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($key, $replace = [], $locale = null)
+            public function get($key, $replace = [], $locale = null): string
             {
                 return 'delete failed';
             }

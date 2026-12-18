@@ -12,9 +12,9 @@ use PHPUnit\Framework\TestCase;
 
 class UserStub extends BaseUser
 {
-    public static $whereReturn = null;
+    public static $whereReturn;
 
-    public static function where($column, $value)
+    public static function where($column, $value): object
     {
         return new class
         {

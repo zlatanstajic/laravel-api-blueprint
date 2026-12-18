@@ -22,7 +22,7 @@ class TodoServiceTest extends TestCase
 
         $container = new Container;
         Container::setInstance($container);
-        $container->singleton('translator', fn () => new class
+        $container->singleton('translator', fn (): object => new class
         {
             public function get(string $key, array $replace = [], ?string $locale = null): string
             {
