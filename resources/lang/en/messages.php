@@ -13,6 +13,7 @@ return [
     ],
     'user' => [
         'not_found' => 'User not found.',
+        'not_authenticated' => 'An authenticated user is required for this query.',
     ],
     'todo' => [
         'not_found' => 'Todo item not found.',

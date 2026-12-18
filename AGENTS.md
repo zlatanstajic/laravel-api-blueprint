@@ -32,12 +32,12 @@ php artisan test --compact --filter=test_name
 - Every new conditional, `catch` block, or early return needs a test in the same change. Do not add speculative code paths "for later": they have to be covered now.
 - Do not remove or weaken existing tests to make the gate pass, and do not lower `--min`.
 
-## Ownership is a global scope, and it is silent when nobody is authenticated
+## Ownership is a global scope, and it fails closed when nobody is authenticated
 
-- `Todo::booted()` adds `App\Models\Scopes\UserScope`, which appends `where user_id = Auth::id()` — **but only when `Auth::check()` is true**. With no authenticated user the scope adds nothing and every todo in the table is visible.
-- That means ownership is not enforced at the repository or service layer at all. `TodoRepository::getPage()` applies ID ordering, offset, and limit to a model query; item operations use `findOrFail()` and `destroy()`. All rely on the model's global scope for ownership, so correctness depends on the request being authenticated by `auth:sanctum`. Never expose a todo route outside that middleware group, and never call the repository from an unauthenticated context (console command, queued job, seeder) expecting it to be owner-scoped.
+- `Todo::booted()` adds `App\Models\Scopes\UserScope`, which appends `where user_id = Auth::id()` when `Auth::check()` is true and otherwise throws `UserNotAuthenticatedException` when the query runs. Every Eloquent read, mass update or mass delete of `Todo` without an authenticated user therefore fails, including tinker, console commands, queued jobs and routes outside `auth:sanctum`; inside a controller's `try` it falls to the generic 500 through `serverErrorResponse()`. Trusted code that must read all users' todos opts out per query with `Todo::withoutGlobalScope(UserScope::class)`, never `withoutGlobalScopes()`, which also drops the `SoftDeletes` scope.
+- That means ownership is not enforced at the repository or service layer at all. `TodoRepository::getPage()` applies ID ordering, offset, and limit to a model query; item operations use `findOrFail()` and `destroy()`. All rely on the model's global scope for ownership, so correctness depends on the request being authenticated by `auth:sanctum`. Never expose a todo route outside that middleware group: the repository called from an unauthenticated context (console command, queued job) throws instead of returning unscoped data.
 - `user_id` is assigned in `TodoController::store()` from `$request->user()->id` after validation. It is deliberately absent from the validation rules: do not add it, or a client could create todos for another user.
-- `TodoSeeder` and `TodoFactory` bypass all of this — the factory assigns `user_id` with `numberBetween(1, 2)`, which only lines up because `UserSeeder` creates exactly two users. Change one and you must change the other.
+- `TodoSeeder` and `TodoFactory` only insert, and inserts go through `Model::save()`, which applies no global scopes, so they need no opt-out. The factory assigns `user_id` with `numberBetween(1, 2)`, which only lines up because `UserSeeder` creates exactly two users. Change one and you must change the other.
 
 ## Layering: Controller to Service to Repository to Model
 

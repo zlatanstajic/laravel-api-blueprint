@@ -40,7 +40,7 @@ A token-authenticated Laravel REST API for managing personal todo items. Laravel
 
 - **Token authentication:** Exchange credentials for a Laravel Sanctum personal access token and call protected endpoints with a bearer header.
 - **Todo resource:** Create, list, read, update, and delete todos through a conventional `apiResource` route set.
-- **Per-user scoping:** Protected todo routes combine `auth:sanctum` with a `UserScope` global scope to constrain queries to the authenticated user. The scope is inactive without authentication; console commands and jobs must establish ownership explicitly.
+- **Per-user scoping:** Protected todo routes combine `auth:sanctum` with a `UserScope` global scope to constrain queries to the authenticated user. The scope throws when no user is authenticated; trusted console or job code opts out with `withoutGlobalScope(UserScope::class)`.
 - **Layered design:** Controllers delegate to services, services delegate to repositories, and only repositories touch Eloquent.
 - **Typed domain errors:** Dedicated exceptions carry translated messages and HTTP status codes into the JSON error response.
 - **Consistent envelopes:** API resources emit a stable `type` / `id` / `attributes` shape; the base controller wraps success in `data` and failure in `error`. Invalid input returns a 422 with Laravel's `message` and `errors` fields. Unexpected controller failures return a generic translated 500 response without internal exception details. Error logs record only exception type and source file/line, excluding exception messages, request data, and traces.
