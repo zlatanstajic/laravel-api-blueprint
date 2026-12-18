@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Models\Todo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,16 +21,15 @@ class TodoResource extends JsonResource
     public function toArray($request): array
     {
         return [
-            'type' => Todo::class,
+            'type' => 'todos',
             'id' => $this->resource->id,
             'attributes' => [
                 'user_id' => $this->resource->user_id,
                 'title' => $this->resource->title,
                 'description' => $this->resource->description,
                 'completed' => $this->resource->completed,
-                'created_at' => $this->resource->created_at?->toDateTimeString(),
-                'updated_at' => $this->resource->updated_at?->toDateTimeString(),
-                'deleted_at' => $this->resource->deleted_at?->toDateTimeString(),
+                'created_at' => $this->resource->created_at?->toIso8601String(),
+                'updated_at' => $this->resource->updated_at?->toIso8601String(),
             ],
         ];
     }

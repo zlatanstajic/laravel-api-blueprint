@@ -200,15 +200,37 @@ Todo listing accepts optional `page` and `per_page` query parameters. Both must 
 
 ### Todo Fields
 
+Every todo in a response has `type` (always `todos`), `id` and `attributes`. The table lists the attributes.
+
 | Field | Type | Notes |
 |---|---|---|
 | `user_id` | integer | Owner; set from the authenticated user, never from the request body |
 | `title` | string | Required on create, `max:255` |
 | `description` | string \| null | Optional free text |
 | `completed` | boolean | Defaults to `false` |
-| `created_at` | datetime | Immutable datetime cast |
-| `updated_at` | datetime | Immutable datetime cast |
-| `deleted_at` | datetime \| null | Set by the soft delete |
+| `created_at` | string | ISO 8601 with a UTC offset, such as `2026-01-02T03:04:05+00:00` |
+| `updated_at` | string | ISO 8601 with a UTC offset, such as `2026-01-02T03:04:05+00:00` |
+
+Sample `GET /api/todos/{id}` response:
+
+```json
+{
+    "data": {
+        "type": "todos",
+        "id": 1,
+        "attributes": {
+            "user_id": 1,
+            "title": "Write report",
+            "description": null,
+            "completed": false,
+            "created_at": "2026-01-02T03:04:05+00:00",
+            "updated_at": "2026-01-02T03:04:05+00:00"
+        }
+    }
+}
+```
+
+API version 2.0.0 replaced the PHP class name in `type` with `todos`, added the timezone offset to timestamps, and removed `deleted_at`, because deleted todos are never returned.
 
 ### Examples
 
