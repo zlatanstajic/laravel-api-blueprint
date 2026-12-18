@@ -13,6 +13,7 @@ return [
     ],
     'user' => [
         'not_found' => 'Korisnik nije pronađen.',
+        'not_authenticated' => 'Za ovaj upit je potreban prijavljen korisnik.',
     ],
     'todo' => [
         'not_found' => 'Zadatak nije pronađen.',
