@@ -21,7 +21,7 @@ Route::middleware('throttle:60,1,api:')->group(function (): void {
         /**
          * API Home Route
          */
-        Route::get('/', fn () => [
+        Route::get('/', fn (): array => [
             'data' => [
                 'message' => __('messages.default.welcome'),
             ],

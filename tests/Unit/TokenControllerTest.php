@@ -128,9 +128,9 @@ class TokenControllerTest extends TestCase
             }
         });
 
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'ok';
             }

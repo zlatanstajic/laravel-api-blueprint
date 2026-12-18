@@ -14,11 +14,11 @@ use PHPUnit\Framework\TestCase;
 
 class TodoStub extends BaseTodo
 {
-    public static $findOrFailReturn = null;
+    public static $findOrFailReturn;
 
     public static $findOrFailThrow = false;
 
-    public static $createReturn = null;
+    public static $createReturn;
 
     public static $destroyReturn = 0;
 
@@ -78,7 +78,7 @@ class TodoRepositoryTest extends TestCase
 
         Log::shouldReceive('warning')
             ->once()
-            ->withArgs(fn ($msg) => str_contains((string) $msg, '12'));
+            ->withArgs(fn ($msg): bool => str_contains((string) $msg, '12'));
 
         $repo = new class extends TodoRepository
         {
@@ -140,9 +140,9 @@ class TodoRepositoryTest extends TestCase
 
         $c = new Container;
         Container::setInstance($c);
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($key, $replace = [], $locale = null)
+            public function get($key, $replace = [], $locale = null): string
             {
                 return 'not found';
             }
