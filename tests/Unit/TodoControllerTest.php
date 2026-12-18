@@ -16,6 +16,7 @@ use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\StreamedEvent;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\TestCase;
@@ -182,7 +183,7 @@ class TodoControllerTest extends TestCase
         Mockery::close();
     }
 
-    public function test_index_returns_success_with_collection(): void
+    public function test_index_returns_paginated_resource_response(): void
     {
         $item = new Todo;
         $item->id = 1;
@@ -194,18 +195,23 @@ class TodoControllerTest extends TestCase
         $service->shouldReceive('getTodos')
             ->once()
             ->with(1, 50)
-            ->andReturn([$item]);
+            ->andReturn(new LengthAwarePaginator([$item], 1, 50, 1, ['path' => 'http://localhost/api/todos']));
 
         $controller = new TodoController($service);
 
         $resp = $controller->index($request);
 
         $this->assertInstanceOf(JsonResponse::class, $resp);
+        $this->assertSame(200, $resp->getStatusCode());
 
         $body = $resp->getData(true);
 
-        $this->assertIsArray($body);
-        $this->assertNotEmpty($body);
+        $this->assertSame(['data', 'links', 'meta'], array_keys($body));
+        $this->assertSame(1, $body['data'][0]['id']);
+        $this->assertSame(1, $body['meta']['total']);
+        $this->assertSame(50, $body['meta']['per_page']);
+        $this->assertNull($body['links']['next']);
+        $this->assertStringContainsString('per_page=50', $body['links']['first']);
     }
 
     public function test_show_returns_not_found_when_missing(): void

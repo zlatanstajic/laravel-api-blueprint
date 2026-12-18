@@ -26,7 +26,7 @@ return [
         /*
          * API version.
          */
-        'version' => env('API_VERSION', '1.2.0'),
+        'version' => env('API_VERSION', '2.0.0'),
 
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).

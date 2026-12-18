@@ -35,7 +35,7 @@ php artisan test --compact --filter=test_name
 ## Ownership is a global scope, and it is silent when nobody is authenticated
 
 - `Todo::booted()` adds `App\Models\Scopes\UserScope`, which appends `where user_id = Auth::id()` — **but only when `Auth::check()` is true**. With no authenticated user the scope adds nothing and every todo in the table is visible.
-- That means ownership is not enforced at the repository or service layer at all. `TodoRepository::getPage()` applies ID ordering, offset, and limit to a model query; item operations use `findOrFail()` and `destroy()`. All rely on the model's global scope for ownership, so correctness depends on the request being authenticated by `auth:sanctum`. Never expose a todo route outside that middleware group, and never call the repository from an unauthenticated context (console command, queued job, seeder) expecting it to be owner-scoped.
+- That means ownership is not enforced at the repository or service layer at all. `TodoRepository::getPage()` applies ID ordering and `paginate()` to a model query (the count query and the page query both rely on the global scope); item operations use `findOrFail()` and `destroy()`. All rely on the model's global scope for ownership, so correctness depends on the request being authenticated by `auth:sanctum`. Never expose a todo route outside that middleware group, and never call the repository from an unauthenticated context (console command, queued job, seeder) expecting it to be owner-scoped.
 - `user_id` is assigned in `TodoController::store()` from `$request->user()->id` after validation. It is deliberately absent from the validation rules: do not add it, or a client could create todos for another user.
 - `TodoSeeder` and `TodoFactory` bypass all of this — the factory assigns `user_id` with `numberBetween(1, 2)`, which only lines up because `UserSeeder` creates exactly two users. Change one and you must change the other.
 
@@ -43,7 +43,7 @@ php artisan test --compact --filter=test_name
 
 - Controllers validate input, delegate to a constructor-injected service, and shape the response. They never touch Eloquent.
 - Services hold business logic and delegate persistence to a repository. Repositories are the only layer that talks to the model.
-- `App\Http\Controllers\Controller` is an abstract base providing `successResponse()` (wraps the payload in `data`) and `errorResponse()` (wraps the message in `error`). Extend it; do not build ad-hoc `response()->json()` envelopes in a controller.
+- `App\Http\Controllers\Controller` is an abstract base providing `successResponse()` (wraps the payload in `data`) and `errorResponse()` (wraps the message in `error`). Extend it; do not build ad-hoc `response()->json()` envelopes in a controller. `TodoController::index()` returns `TodoResource::collection(...)->response($request)` so the framework adds `links` and `meta`, and is the only exception to `successResponse()`.
 - API output goes through `App\Http\Resources\TodoResource`, which emits a fixed `type` / `id` / `attributes` shape. Adding a column to the todos table does not expose it: add it to the resource too.
 
 ## Error responses: validate before the `try`, and expose only expected domain failures
