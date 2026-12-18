@@ -273,7 +273,7 @@ npm run test:postman
 npm run postman:check
 ```
 
-CI runs both checks after generating the OpenAPI document and fails if the committed collection is stale. Change the generator at [`scripts/gen-postman-collection.mjs`](scripts/gen-postman-collection.mjs), never the generated collection by hand. Response documentation remains in the OpenAPI site; the collection contains requests without generated response examples.
+The CI quality gate runs the exporter tests through `composer test`, and the documentation build runs `npm run postman:check` after generating the OpenAPI document and fails if the committed collection is stale. Change the generator at [`scripts/gen-postman-collection.mjs`](scripts/gen-postman-collection.mjs), never the generated collection by hand. Response documentation remains in the OpenAPI site; the collection contains requests without generated response examples.
 
 [⬆ back to top](#table-of-contents)
 

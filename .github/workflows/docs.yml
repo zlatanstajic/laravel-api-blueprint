@@ -104,10 +104,8 @@ jobs:
       - name: Install documentation tools
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Validate Postman generation
-        run: |
-          npm run test:postman
-          npm run postman:check
+      - name: Check Postman collection drift
+        run: npm run postman:check
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
