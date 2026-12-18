@@ -338,7 +338,7 @@ Run the complete quality suite:
 composer run test
 ```
 
-This first runs Composer and npm dependency audits, then the Postman exporter tests, Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Run `composer test:postman` to run only the dependency-free exporter tests. Sloppy blocks on medium, high, or critical findings. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
+This first runs Composer and npm dependency audits, then the Postman exporter tests, Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Run `composer test:postman` to run only the dependency-free exporter tests. Sloppy blocks on medium, high, or critical findings. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. PHPUnit runs tests in random order and fails on warnings, risky tests, and deprecations. Auto-fix what can be fixed with:
 
 ```bash
 composer run fix

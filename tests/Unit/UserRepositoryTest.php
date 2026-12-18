@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Models\User as BaseUser;
 use App\Repositories\UserRepository;
 use Illuminate\Support\Facades\Log;
+use Mockery;
 use PHPUnit\Framework\TestCase;
 
 class UserStub extends BaseUser
@@ -27,9 +28,18 @@ class UserStub extends BaseUser
 
 class UserRepositoryTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Log::swap(Mockery::spy(\Psr\Log\LoggerInterface::class));
+    }
+
     protected function tearDown(): void
     {
         UserStub::$whereReturn = null;
+
+        Mockery::close();
     }
 
     public function test_find_by_email_returns_user_when_found(): void
