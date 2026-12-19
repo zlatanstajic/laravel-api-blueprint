@@ -48,7 +48,8 @@ class TodoOwnershipTest extends TestCase
             ->getJson(route('todos.index'))
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $todo->id);
+            ->assertJsonPath('data.0.id', $todo->id)
+            ->assertJsonPath('meta.total', 1);
     }
 
     /**
@@ -65,17 +66,27 @@ class TodoOwnershipTest extends TestCase
             Todo::factory()->create(['user_id' => $other->id]);
         }
 
-        $this->withToken($owner->createToken('Test')->plainTextToken)
+        $first = $this->withToken($owner->createToken('Test')->plainTextToken)
             ->getJson(route('todos.index', ['page' => 1, 'per_page' => 2]))
             ->assertOk()
+            ->assertJsonStructure(['data', 'links', 'meta'])
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $ownerTodos[0]->id)
-            ->assertJsonPath('data.1.id', $ownerTodos[1]->id);
+            ->assertJsonPath('data.1.id', $ownerTodos[1]->id)
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('links.prev', null);
+
+        $this->assertStringContainsString('page=2', $first->json('links.next'));
+        $this->assertStringContainsString('per_page=2', $first->json('links.next'));
 
         $this->getJson(route('todos.index', ['page' => 2, 'per_page' => 2]))
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $ownerTodos[2]->id);
+            ->assertJsonPath('data.0.id', $ownerTodos[2]->id)
+            ->assertJsonPath('links.next', null);
     }
 
     /**
@@ -89,7 +100,9 @@ class TodoOwnershipTest extends TestCase
         $this->withToken($owner->createToken('Test')->plainTextToken)
             ->getJson(route('todos.index'))
             ->assertOk()
-            ->assertJsonCount(50, 'data');
+            ->assertJsonCount(50, 'data')
+            ->assertJsonPath('meta.per_page', 50)
+            ->assertJsonPath('meta.total', 51);
     }
 
     /**
@@ -102,7 +115,8 @@ class TodoOwnershipTest extends TestCase
         $this->withToken($owner->createToken('Test')->plainTextToken)
             ->getJson(route('todos.index', ['page' => 10001, 'per_page' => 100]))
             ->assertOk()
-            ->assertJsonCount(0, 'data');
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.current_page', 10001);
     }
 
     /**

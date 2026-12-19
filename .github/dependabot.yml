@@ -8,6 +8,10 @@ updates:
       time: "07:00"
       timezone: Europe/Belgrade
     open-pull-requests-limit: 3
+    groups:
+      composer-dependencies:
+        patterns:
+          - "*"
 
   - package-ecosystem: npm
     directory: /
@@ -17,6 +21,10 @@ updates:
       time: "07:00"
       timezone: Europe/Belgrade
     open-pull-requests-limit: 3
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
 
   - package-ecosystem: github-actions
     directory: /
@@ -26,3 +34,7 @@ updates:
       time: "07:00"
       timezone: Europe/Belgrade
     open-pull-requests-limit: 3
+    groups:
+      github-actions-dependencies:
+        patterns:
+          - "*"

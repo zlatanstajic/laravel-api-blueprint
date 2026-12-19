@@ -14,14 +14,14 @@ Route::middleware('throttle:60,1,api:')->group(function (): void {
         /**
          * Authentication
          */
-        Route::middleware('throttle:3,1,tokens:')
+        Route::middleware(['throttle:3,1,tokens:', 'throttle:tokens-email'])
             ->post('/tokens', [TokenController::class, 'create'])
             ->name('tokens.create');
 
         /**
          * API Home Route
          */
-        Route::get('/', fn () => [
+        Route::get('/', fn (): array => [
             'data' => [
                 'message' => __('messages.default.welcome'),
             ],
@@ -32,6 +32,11 @@ Route::middleware('throttle:60,1,api:')->group(function (): void {
      * Protected routes
      */
     Route::group(['middleware' => 'auth:sanctum'], function (): void {
+        /**
+         * Authentication
+         */
+        Route::delete('/tokens/current', [TokenController::class, 'destroy'])->name('tokens.destroy');
+
         /**
          * Todos
          */

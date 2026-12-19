@@ -34,7 +34,7 @@ class TodoRouteParameterTest extends TestCase
             'non-numeric' => 'not-a-number',
             'zero' => '0',
             'negative' => '-1',
-            'integer overflow' => (string) PHP_INT_MAX.'0',
+            'integer overflow' => PHP_INT_MAX.'0',
         ];
         $cases = [];
 

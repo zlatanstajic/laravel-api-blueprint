@@ -2,7 +2,9 @@ includes:
     - vendor/larastan/larastan/extension.neon
 
 parameters:
-    level: 6
+    level: 8
     paths:
         - app
+        - database
+        - routes
     ignoreErrors: []

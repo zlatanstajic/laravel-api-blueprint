@@ -35,11 +35,21 @@ class TokenService
     }
 
     /**
+     * Revoke the access token used for the current request.
+     */
+    public function revokeCurrentToken(User $user): void
+    {
+        $user->currentAccessToken()->delete();
+    }
+
+    /**
      * Verify user password.
+     *
+     * @phpstan-assert-if-true User $user
      */
     private function verifyPassword(?User $user, #[SensitiveParameter] string $password): bool
     {
-        if (! $user) {
+        if (! $user instanceof User) {
             // Match password verification work without keeping a dummy credential.
             Hash::make('Authentication timing padding');
 

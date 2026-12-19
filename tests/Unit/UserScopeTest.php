@@ -11,13 +11,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Mockery;
+use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
 
 class UserScopeTest extends TestCase
 {
-    protected function tearDown(): void
+    use MockeryPHPUnitIntegration;
+
+    protected function setUp(): void
     {
-        Mockery::close();
+        parent::setUp();
+
+        Auth::swap(Mockery::mock(\Illuminate\Contracts\Auth\Guard::class));
     }
 
     public function test_apply_throws_when_not_authenticated(): void
@@ -25,9 +30,9 @@ class UserScopeTest extends TestCase
         $container = new Container;
         Container::setInstance($container);
 
-        $container->singleton('translator', fn () => new class
+        $container->singleton('translator', fn (): object => new class
         {
-            public function get($key, $replace = [], $locale = null)
+            public function get($key, $replace = [], $locale = null): string
             {
                 return 'not authenticated';
             }
@@ -61,7 +66,5 @@ class UserScopeTest extends TestCase
 
         $scope = new UserScope;
         $scope->apply($builder, $model);
-
-        $this->assertTrue(true);
     }
 }

@@ -7,7 +7,9 @@ namespace App\Http\Controllers;
 use App\Exceptions\Todo\TodoDeleteFailedException;
 use App\Exceptions\Todo\TodoNotFoundException;
 use App\Http\Resources\TodoResource;
+use App\Models\User;
 use App\Services\TodoService;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,15 +36,13 @@ class TodoController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
+        $page = (int) ($data['page'] ?? 1);
+        $perPage = (int) ($data['per_page'] ?? 50);
+
         try {
-            return $this->successResponse(
-                TodoResource::collection(
-                    $this->todoService->getTodos(
-                        (int) ($data['page'] ?? 1),
-                        (int) ($data['per_page'] ?? 50)
-                    )
-                )
-            );
+            return TodoResource::collection($this->todoService->getTodos($page, $perPage))
+                ->withQuery(['per_page' => $perPage])
+                ->response($request);
         } catch (Throwable $e) {
             return $this->serverErrorResponse($e);
         }
@@ -75,7 +75,11 @@ class TodoController extends Controller
             'completed' => ['boolean'],
         ]);
 
-        $data['user_id'] = $request->user()->id;
+        $user = $request->user();
+
+        throw_unless($user instanceof User, AuthenticationException::class);
+
+        $data['user_id'] = $user->id;
 
         try {
             return $this->successResponse(

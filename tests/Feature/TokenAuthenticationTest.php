@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -42,6 +43,7 @@ class TokenAuthenticationTest extends TestCase
     public static function invalidPasswords(): array
     {
         return [
+            'short' => ['abc'],
             'ordinary' => ['incorrect-password'],
             'long' => [str_repeat('x', 100)],
             'null byte' => ["wrong\0password"],
@@ -116,8 +118,34 @@ class TokenAuthenticationTest extends TestCase
         ])->assertOk()->assertJsonStructure(['data' => ['token']]);
 
         $this->withToken($response->json('data.token'))->getJson('/api/todos')
-            ->assertOk()->assertExactJson(['data' => []]);
+            ->assertOk()
+            ->assertJsonStructure(['data', 'links', 'meta'])
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.total', 0);
         $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    /**
+     * Revoking the current token leaves the user's other tokens valid.
+     */
+    public function test_current_token_can_be_revoked(): void
+    {
+        $user = User::factory()->create();
+        $revoked = $user->createToken('Revoked');
+        $remaining = $user->createToken('Remaining');
+
+        $this->withToken($revoked->plainTextToken)->deleteJson('/api/tokens/current')
+            ->assertNoContent();
+
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+        $this->assertDatabaseHas('personal_access_tokens', ['id' => $remaining->accessToken->id]);
+
+        $this->app->make(AuthFactory::class)->forgetGuards();
+        $this->withToken($revoked->plainTextToken)->getJson('/api/todos')
+            ->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
+
+        $this->app->make(AuthFactory::class)->forgetGuards();
+        $this->withToken($remaining->plainTextToken)->getJson('/api/todos')->assertOk();
     }
 
     /**

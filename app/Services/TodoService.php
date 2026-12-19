@@ -8,7 +8,7 @@ use App\Exceptions\Todo\TodoDeleteFailedException;
 use App\Exceptions\Todo\TodoNotFoundException;
 use App\Models\Todo;
 use App\Repositories\TodoRepository;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * TodoService handles business logic related to todos.
@@ -23,9 +23,9 @@ class TodoService
     /**
      * Get one page of todos.
      *
-     * @return Collection<int, Todo>
+     * @return LengthAwarePaginator<int, Todo>
      */
-    public function getTodos(int $page, int $perPage): Collection
+    public function getTodos(int $page, int $perPage): LengthAwarePaginator
     {
         return $this->todoRepository->getPage($page, $perPage);
     }

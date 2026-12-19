@@ -1,8 +1,8 @@
 # Laravel API Blueprint
 
-[![Tests: PHPUnit](https://img.shields.io/badge/Tests-PHPUnit-brightgreen.svg)](phpunit.xml)
+[![Quality and docs](https://github.com/zlatanstajic/laravel-api-blueprint/actions/workflows/docs.yml/badge.svg?branch=master)](https://github.com/zlatanstajic/laravel-api-blueprint/actions/workflows/docs.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
-[![Coverage: 100%](https://img.shields.io/badge/Coverage-100%25-brightgreen.svg)](composer.json)
+[![Coverage required: 100%](https://img.shields.io/badge/Coverage%20required-100%25-brightgreen.svg)](composer.json)
 [![PHP 8.5](https://img.shields.io/badge/PHP-8.5-blue.svg)](https://www.php.net/)
 [![Laravel 13](https://img.shields.io/badge/Laravel-13-red.svg)](https://laravel.com/)
 
@@ -59,7 +59,7 @@ A token-authenticated Laravel REST API for managing personal todo items. Laravel
 - **Authentication:** Laravel Sanctum personal access tokens
 - **Database:** SQLite by default; any Laravel-supported driver via `.env`
 - **Testing:** PHPUnit with a required minimum coverage of 100%
-- **Quality:** Rector, Peck, Laravel Pint, PHPStan/Larastan (level 6), and Sloppy
+- **Quality:** Rector, Peck, Laravel Pint, PHPStan/Larastan (level 8), and Sloppy
 - **Documentation:** Scramble (OpenAPI) and Laravel Boost
 
 [⬆ back to top](#table-of-contents)
@@ -180,7 +180,7 @@ Retain the previous release and database backup. Roll back application code only
 
 ## API
 
-All routes are throttled to 60 requests per minute. Token issuance is throttled to 3 requests per minute. The two throttles use separate counters: token attempts also count once toward the global limit, while other API requests do not consume the token allowance. Todo routes require the `auth:sanctum` middleware and operate exclusively on the authenticated user's records.
+All routes are throttled to 60 requests per minute. Token issuance is throttled to 3 requests per minute per IP address and to 5 requests per minute per email address. The email limit applies across IP addresses and ignores letter case, and every attempt counts, successful or not. The throttles use separate counters: token attempts also count once toward the global limit, while other API requests do not consume the token allowance. Todo routes require the `auth:sanctum` middleware and operate exclusively on the authenticated user's records.
 
 ### Endpoints
 
@@ -188,6 +188,7 @@ All routes are throttled to 60 requests per minute. Token issuance is throttled 
 |---|---|---|---|
 | `GET` | `/api/` | Public | Welcome message |
 | `POST` | `/api/tokens` | Public | Exchange `email` and `password` for a bearer token |
+| `DELETE` | `/api/tokens/current` | Bearer | Revoke the token used for this request |
 | `GET` | `/api/todos` | Bearer | List one page of the authenticated user's todos |
 | `POST` | `/api/todos` | Bearer | Create a todo |
 | `GET` | `/api/todos/{id}` | Bearer | Read a single todo |
@@ -196,9 +197,11 @@ All routes are throttled to 60 requests per minute. Token issuance is throttled 
 
 Unknown email addresses and incorrect passwords both return `401` with `{"error":"Invalid credentials"}` in English. Since API version 1.1.0, an unknown email no longer returns a distinct 404 response. Unknown-email attempts also perform password hashing with the configured algorithm and cost to avoid the fast rejection path. This reduces timing differences; it does not guarantee identical response times, especially when existing password hashes use older costs.
 
-Todo listing accepts optional `page` and `per_page` query parameters. Both must be positive integers; `per_page` is capped at 100, and `page` is capped at 10,001 to limit the SQL offset to one million rows. Defaults are page 1 and 50 todos per page. Results are ordered by ascending ID, and the response retains the existing `data` array of Todo resources.
+Todo listing accepts optional `page` and `per_page` query parameters. Both must be positive integers; `per_page` is capped at 100, and `page` is capped at 10,001 to limit the SQL offset to one million rows. Defaults are page 1 and 50 todos per page. Results are ordered by ascending ID, and, since API version 2.0.0, the response uses Laravel's paginated resource format: the Todo resources are in `data`, the `first`, `last`, `prev` and `next` URLs (each carrying `per_page`) are in `links`, and `current_page`, `from`, `last_page`, `links`, `path`, `per_page`, `to` and `total` are in `meta`.
 
 ### Todo Fields
+
+Every todo in a response has `type` (always `todos`), `id` and `attributes`. The table lists the attributes.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -206,9 +209,29 @@ Todo listing accepts optional `page` and `per_page` query parameters. Both must 
 | `title` | string | Required on create, `max:255` |
 | `description` | string \| null | Optional free text |
 | `completed` | boolean | Defaults to `false` |
-| `created_at` | datetime | Immutable datetime cast |
-| `updated_at` | datetime | Immutable datetime cast |
-| `deleted_at` | datetime \| null | Set by the soft delete |
+| `created_at` | string | ISO 8601 with a UTC offset, such as `2026-01-02T03:04:05+00:00` |
+| `updated_at` | string | ISO 8601 with a UTC offset, such as `2026-01-02T03:04:05+00:00` |
+
+Sample `GET /api/todos/{id}` response:
+
+```json
+{
+    "data": {
+        "type": "todos",
+        "id": 1,
+        "attributes": {
+            "user_id": 1,
+            "title": "Write report",
+            "description": null,
+            "completed": false,
+            "created_at": "2026-01-02T03:04:05+00:00",
+            "updated_at": "2026-01-02T03:04:05+00:00"
+        }
+    }
+}
+```
+
+API version 2.0.0 replaced the PHP class name in `type` with `todos`, added the timezone offset to timestamps, and removed `deleted_at`, because deleted todos are never returned.
 
 ### Examples
 
@@ -220,7 +243,7 @@ curl -X POST http://localhost:8000/api/tokens \
     -d '{"email":"<your-admin-email>","password":"secret"}'
 ```
 
-Tokens expire after 24 hours. Sanctum rejects expired or revoked tokens, invalid secrets, and tokens belonging to deleted users.
+Tokens expire after 24 hours. Sanctum rejects expired or revoked tokens, invalid secrets, and tokens belonging to deleted users. Revoking a token returns `204` with no body and leaves the user's other tokens valid.
 
 Use the returned bearer token to call protected endpoints:
 
@@ -273,7 +296,7 @@ npm run test:postman
 npm run postman:check
 ```
 
-CI runs both checks after generating the OpenAPI document and fails if the committed collection is stale. Change the generator at [`scripts/gen-postman-collection.mjs`](scripts/gen-postman-collection.mjs), never the generated collection by hand. Response documentation remains in the OpenAPI site; the collection contains requests without generated response examples.
+The CI quality gate runs the exporter tests through `composer test`, and the documentation build runs `npm run postman:check` after generating the OpenAPI document and fails if the committed collection is stale. Change the generator at [`scripts/gen-postman-collection.mjs`](scripts/gen-postman-collection.mjs), never the generated collection by hand. Response documentation remains in the OpenAPI site; the collection contains requests without generated response examples.
 
 [⬆ back to top](#table-of-contents)
 
@@ -338,7 +361,7 @@ Run the complete quality suite:
 composer run test
 ```
 
-This first runs Composer and npm dependency audits, then the Postman exporter tests, Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Run `composer test:postman` to run only the dependency-free exporter tests. Sloppy blocks on medium, high, or critical findings. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. Auto-fix what can be fixed with:
+This first runs Composer and npm dependency audits, then the Postman exporter tests, Rector, Peck, Pint, PHPStan, Sloppy, and PHPUnit in that order. Both audits include development dependencies and fail on any reported vulnerability, including low severity. Composer also fails on abandoned packages except the documented Rector dependency exception in `composer.json`. Registry access is required: audit network failures also block the gate. Run `composer test:audit` to check both lockfiles without running the remaining checks. Run `composer test:postman` to run only the dependency-free exporter tests. Sloppy blocks on medium, high, or critical findings. PHPUnit enforces 100% coverage, so a new code path without a test fails the suite. PHPUnit runs tests in random order and fails on warnings, risky tests, and deprecations. Auto-fix what can be fixed with:
 
 ```bash
 composer run fix

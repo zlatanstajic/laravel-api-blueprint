@@ -11,7 +11,7 @@ return RectorConfig::configure()
         __DIR__.'/app',
         __DIR__.'/bootstrap',
         __DIR__.'/config',
-        __DIR__.'/resources/lang',
+        __DIR__.'/database',
         __DIR__.'/public',
         __DIR__.'/resources',
         __DIR__.'/routes',
@@ -21,21 +21,20 @@ return RectorConfig::configure()
         __DIR__.'/bootstrap/cache',
     ])
     ->withPhpSets()
-    ->withComposerBased(laravel: true/** other options */)
+    ->withComposerBased(laravel: true)
     ->withSets([
         LaravelSetList::LARAVEL_CODE_QUALITY,
         LaravelSetList::LARAVEL_COLLECTION,
         LaravelSetList::LARAVEL_IF_HELPERS,
         LaravelSetList::LARAVEL_TESTING,
-        LaravelSetList::LARAVEL_IF_HELPERS,
         LaravelSetList::LARAVEL_ARRAY_STR_FUNCTION_TO_STATIC_CALL,
         LaravelSetList::LARAVEL_ARRAYACCESS_TO_METHOD_CALL,
         LaravelSetList::LARAVEL_CONTAINER_STRING_TO_FULLY_QUALIFIED_NAME,
         LaravelSetList::LARAVEL_ELOQUENT_MAGIC_METHOD_TO_QUERY_BUILDER,
     ])
-    ->withTypeCoverageLevel(0)
-    ->withDeadCodeLevel(0)
-    ->withCodeQualityLevel(0)
+    ->withTypeCoverageLevel(47)
+    ->withDeadCodeLevel(60)
+    ->withCodeQualityLevel(79)
     ->withConfiguredRule(RemoveDumpDataDeadCodeRector::class, [
         'dd', 'dump', 'var_dump',
     ]);
