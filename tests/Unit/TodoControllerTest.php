@@ -18,6 +18,7 @@ use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\StreamedEvent;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\TestCase;
@@ -161,7 +162,7 @@ class TodoControllerTest extends TestCase
                 return $value;
             }
 
-            private function normalizeStatus($status)
+            private function normalizeStatus($status): int
             {
                 if (! is_int($status) || $status < 100 || $status > 599) {
                     return 500;
@@ -170,9 +171,9 @@ class TodoControllerTest extends TestCase
                 return $status;
             }
         });
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'ok';
             }
@@ -184,7 +185,7 @@ class TodoControllerTest extends TestCase
         Mockery::close();
     }
 
-    public function test_index_returns_success_with_collection(): void
+    public function test_index_returns_paginated_resource_response(): void
     {
         $item = new Todo;
         $item->id = 1;
@@ -196,26 +197,31 @@ class TodoControllerTest extends TestCase
         $service->shouldReceive('getTodos')
             ->once()
             ->with(1, 50)
-            ->andReturn([$item]);
+            ->andReturn(new LengthAwarePaginator([$item], 1, 50, 1, ['path' => 'http://localhost/api/todos']));
 
         $controller = new TodoController($service);
 
         $resp = $controller->index($request);
 
         $this->assertInstanceOf(JsonResponse::class, $resp);
+        $this->assertSame(200, $resp->getStatusCode());
 
         $body = $resp->getData(true);
 
-        $this->assertIsArray($body);
-        $this->assertNotEmpty($body);
+        $this->assertSame(['data', 'links', 'meta'], array_keys($body));
+        $this->assertSame(1, $body['data'][0]['id']);
+        $this->assertSame(1, $body['meta']['total']);
+        $this->assertSame(50, $body['meta']['per_page']);
+        $this->assertNull($body['links']['next']);
+        $this->assertStringContainsString('per_page=50', $body['links']['first']);
     }
 
     public function test_show_returns_not_found_when_missing(): void
     {
         $c = Container::getInstance();
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'not found';
             }
@@ -276,7 +282,7 @@ class TodoControllerTest extends TestCase
         $service = Mockery::mock(TodoService::class);
         $service->shouldReceive('createTodo')
             ->once()
-            ->withArgs(fn ($arg) => isset($arg['user_id']))
+            ->withArgs(fn ($arg): bool => isset($arg['user_id']))
             ->andReturn($created);
 
         $controller = new TodoController($service);
@@ -330,9 +336,9 @@ class TodoControllerTest extends TestCase
     public function test_destroy_throws_when_delete_fails(): void
     {
         $c = Container::getInstance();
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'failed';
             }

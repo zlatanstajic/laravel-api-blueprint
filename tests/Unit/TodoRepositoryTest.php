@@ -10,15 +10,16 @@ use App\Repositories\TodoRepository;
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
+use Mockery;
 use PHPUnit\Framework\TestCase;
 
 class TodoStub extends BaseTodo
 {
-    public static $findOrFailReturn = null;
+    public static $findOrFailReturn;
 
     public static $findOrFailThrow = false;
 
-    public static $createReturn = null;
+    public static $createReturn;
 
     public static $destroyReturn = 0;
 
@@ -47,12 +48,21 @@ class TodoStub extends BaseTodo
 
 class TodoRepositoryTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Log::swap(Mockery::spy(\Psr\Log\LoggerInterface::class));
+    }
+
     protected function tearDown(): void
     {
         TodoStub::$findOrFailReturn = null;
         TodoStub::$findOrFailThrow = false;
         TodoStub::$createReturn = null;
         TodoStub::$destroyReturn = 0;
+
+        Mockery::close();
     }
 
     public function test_find_by_id_returns_todo_when_found(): void
@@ -78,7 +88,7 @@ class TodoRepositoryTest extends TestCase
 
         Log::shouldReceive('warning')
             ->once()
-            ->withArgs(fn ($msg) => str_contains((string) $msg, '12'));
+            ->withArgs(fn ($msg): bool => str_contains((string) $msg, '12'));
 
         $repo = new class extends TodoRepository
         {
@@ -140,9 +150,9 @@ class TodoRepositoryTest extends TestCase
 
         $c = new Container;
         Container::setInstance($c);
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($key, $replace = [], $locale = null)
+            public function get($key, $replace = [], $locale = null): string
             {
                 return 'not found';
             }

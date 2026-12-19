@@ -10,7 +10,7 @@ use App\Models\Todo;
 use App\Repositories\TodoRepository;
 use App\Services\TodoService;
 use Illuminate\Container\Container;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Mockery;
 use PHPUnit\Framework\TestCase;
 
@@ -22,7 +22,7 @@ class TodoServiceTest extends TestCase
 
         $container = new Container;
         Container::setInstance($container);
-        $container->singleton('translator', fn () => new class
+        $container->singleton('translator', fn (): object => new class
         {
             public function get(string $key, array $replace = [], ?string $locale = null): string
             {
@@ -36,9 +36,9 @@ class TodoServiceTest extends TestCase
         Mockery::close();
     }
 
-    public function test_get_todos_returns_page_collection(): void
+    public function test_get_todos_returns_repository_page(): void
     {
-        $coll = new Collection([]);
+        $coll = new LengthAwarePaginator([], 0, 50, 1);
 
         $repo = Mockery::mock(TodoRepository::class);
         $service = new TodoService($repo);

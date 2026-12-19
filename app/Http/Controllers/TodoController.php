@@ -36,15 +36,13 @@ class TodoController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
+        $page = (int) ($data['page'] ?? 1);
+        $perPage = (int) ($data['per_page'] ?? 50);
+
         try {
-            return $this->successResponse(
-                TodoResource::collection(
-                    $this->todoService->getTodos(
-                        (int) ($data['page'] ?? 1),
-                        (int) ($data['per_page'] ?? 50)
-                    )
-                )
-            );
+            return TodoResource::collection($this->todoService->getTodos($page, $perPage))
+                ->withQuery(['per_page' => $perPage])
+                ->response($request);
         } catch (Throwable $e) {
             return $this->serverErrorResponse($e);
         }

@@ -19,7 +19,7 @@ composer setup       # Fresh install: deps, key, migrate:fresh --seed, ide-helpe
 php artisan docs:build   # Static OpenAPI site into build/docs (git-ignored); what CI deploys to Pages
 ```
 
-Individual gate steps are `composer test:audit`, `composer test:postman`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Dependency audits include development dependencies and block on any reported vulnerability or registry failure; Composer also blocks abandoned packages except its documented Rector dependency exception. The Postman exporter tests run through the existing npm script. Sloppy blocks medium, high, and critical findings. Husky runs the full gate before both commits and pushes. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
+Individual gate steps are `composer test:audit`, `composer test:postman`, `composer test:rector`, `composer test:peck`, `composer test:pint`, `composer test:phpstan`, `composer test:sloppy`, and `composer test:phpunit`. Dependency audits include development dependencies and block on any reported vulnerability or registry failure; Composer also blocks abandoned packages except its documented Rector dependency exception. The Postman exporter tests run through the existing npm script. Sloppy blocks medium, high, and critical findings. Husky runs the full gate before commits through the pre-commit hook. The application, development dependencies, and CI require PHP 8.5.x only. Run the smallest relevant test before finalizing:
 
 ```bash
 php artisan test --compact tests/Unit/TodoServiceTest.php
@@ -35,15 +35,15 @@ php artisan test --compact --filter=test_name
 ## Ownership is a global scope, and it is silent when nobody is authenticated
 
 - `Todo::booted()` adds `App\Models\Scopes\UserScope`, which appends `where user_id = Auth::id()` — **but only when `Auth::check()` is true**. With no authenticated user the scope adds nothing and every todo in the table is visible.
-- That means ownership is not enforced at the repository or service layer at all. `TodoRepository::getPage()` applies ID ordering, offset, and limit to a model query; item operations use `findOrFail()` and `destroy()`. All rely on the model's global scope for ownership, so correctness depends on the request being authenticated by `auth:sanctum`. Never expose a todo route outside that middleware group, and never call the repository from an unauthenticated context (console command, queued job, seeder) expecting it to be owner-scoped.
-- `TodoController::store()` assigns `user_id` from the authenticated request user after validation and throws `AuthenticationException` (JSON 401) when none is resolved. `user_id` is deliberately absent from the validation rules: do not add it, or a client could create todos for another user.
+- That means ownership is not enforced at the repository or service layer at all. `TodoRepository::getPage()` applies ID ordering and `paginate()` to a model query (the count query and the page query both rely on the global scope); item operations use `findOrFail()` and `destroy()`. All rely on the model's global scope for ownership, so correctness depends on the request being authenticated by `auth:sanctum`. Never expose a todo route outside that middleware group, and never call the repository from an unauthenticated context (console command, queued job, seeder) expecting it to be owner-scoped.
+- `user_id` is assigned in `TodoController::store()` from `$request->user()->id` after validation. It is deliberately absent from the validation rules: do not add it, or a client could create todos for another user.
 - `TodoSeeder` and `TodoFactory` bypass all of this — the factory assigns `user_id` with `numberBetween(1, 2)`, which only lines up because `UserSeeder` creates exactly two users. Change one and you must change the other.
 
 ## Layering: Controller to Service to Repository to Model
 
 - Controllers validate input, delegate to a constructor-injected service, and shape the response. They never touch Eloquent.
 - Services hold business logic and delegate persistence to a repository. Repositories are the only layer that talks to the model.
-- `App\Http\Controllers\Controller` is an abstract base providing `successResponse()` (wraps the payload in `data`) and `errorResponse()` (wraps the message in `error`). Extend it; do not build ad-hoc `response()->json()` envelopes in a controller.
+- `App\Http\Controllers\Controller` is an abstract base providing `successResponse()` (wraps the payload in `data`) and `errorResponse()` (wraps the message in `error`). Extend it; do not build ad-hoc `response()->json()` envelopes in a controller. `TodoController::index()` returns `TodoResource::collection(...)->response($request)` so the framework adds `links` and `meta`, and is the only exception to `successResponse()`.
 - API output goes through `App\Http\Resources\TodoResource`, which emits a fixed `type` / `id` / `attributes` shape. Adding a column to the todos table does not expose it: add it to the resource too.
 
 ## Error responses: validate before the `try`, and expose only expected domain failures
@@ -59,6 +59,7 @@ php artisan test --compact --filter=test_name
 
 - `tests/Unit` extends `PHPUnit\Framework\TestCase` directly (not `Tests\TestCase`) and drives repositories through hand-written subclasses such as `TodoStub`, which override `findOrFail()`, `create()`, and `destroy()` with static fixtures. Service tests mock repository methods, including `getPage()`. There is no `RefreshDatabase` or migration run; some tests bind a minimal container for framework helpers.
 - Follow that pattern for new unit tests rather than reaching for a database. Reset the stub's static properties in `setUp()`; leftover state leaks between tests.
+- Tests run in random order (`phpunit.xml`). A plain-PHPUnit unit test swaps a fresh mock into a facade in `setUp()` (`Hash::swap`, `Log::swap`, `Auth::swap`) before calling `shouldReceive`, and closes Mockery in `tearDown()` (or uses `MockeryPHPUnitIntegration`), because a preceding feature test leaves the facade bound to a flushed application.
 - `tests/Feature` extends `Tests\TestCase`. `TodoOwnershipTest` and `TokenAuthenticationTest` use real database records and `RefreshDatabase`, explicitly setting SQLite `:memory:` and clearing the connection URL before migrations. Other feature tests can use stubs or mocks without a database. Keep database integration tests isolated from the configured application database, and do not convert the existing stub-based unit tests to them.
 
 ## User-facing strings live in translation files
@@ -71,7 +72,7 @@ php artisan test --compact --filter=test_name
 - Every PHP file starts with `declare(strict_types=1);`. Rector's PHP sets and the Laravel set list run in the gate, so hand-written code that Rector would rewrite fails `composer test:rector`; run `composer fix` first.
 - PHPStan runs at level 8 over `app`, `database` and `routes` with Larastan. Do not add `ignoreErrors` entries or a baseline; fix the type instead.
 - Formatting is Laravel Pint with the custom rules in [`pint.json`](pint.json). Classes and public methods carry short docblocks — match the surrounding density rather than stripping them.
-- Routes live in `routes/api.php` under a `throttle:60,1,api:` group, with a stricter `throttle:3,1,tokens:` on `POST /api/tokens`. Keep the key prefixes distinct so the counters cannot collide. Named routes follow `resource.action`.
+- Routes live in `routes/api.php` under a `throttle:60,1,api:` group, with a stricter `throttle:3,1,tokens:` on `POST /api/tokens`, plus the `tokens-email` named limiter registered in `AppServiceProvider`, which counts every attempt per lowercased email address across IPs. Keep the key prefixes distinct so the counters cannot collide. Named routes follow `resource.action`.
 - The default database is SQLite at `database/database.sqlite`, created by `composer setup`. `composer setup` runs `migrate:fresh` and destroys existing local data.
 - Branch names are kebab-case, off `master`, prefixed by the issue they close: `issues/12-short-description`. Do not use snake_case or camelCase in a branch name.
 - Never read or write `.env`, and never commit credentials. The seeded admin account is configured through `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`, which `config/app.php` exposes as `app.admin`; `UserFactory::admin()` reads that config. Call `env()` only inside `config/`: once the configuration is cached, `env()` elsewhere returns its fallback.
@@ -195,7 +196,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Deployment
 
-- Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
+This repository is a reference API. Its GitHub Actions workflow deploys the static documentation to GitHub Pages; hosting the PHP API requires a separate deployment process. See [API Deployment](README.md#api-deployment) for the documented runtime and release guidance.
 
 === tests rules ===
 

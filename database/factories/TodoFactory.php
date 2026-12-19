@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Todo;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Override;
 
 /**
  * TodoFactory
@@ -21,6 +22,7 @@ class TodoFactory extends Factory
      *
      * @var class-string<Todo>
      */
+    #[Override]
     protected $model = Todo::class;
 
     /**
@@ -31,10 +33,10 @@ class TodoFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => $this->faker->numberBetween(1, 2),
-            'title' => $this->faker->sentence(3),
-            'description' => $this->faker->optional()->paragraph(),
-            'completed' => $this->faker->boolean(20),
+            'user_id' => fake()->numberBetween(1, 2),
+            'title' => fake()->sentence(3),
+            'description' => fake()->optional()->paragraph(),
+            'completed' => fake()->boolean(20),
         ];
     }
 }
