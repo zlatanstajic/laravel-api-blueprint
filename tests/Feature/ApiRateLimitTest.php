@@ -82,4 +82,41 @@ class ApiRateLimitTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
             ->postJson('/api/tokens')->assertUnprocessable();
     }
+
+    /**
+     * One email address is limited across client addresses and letter case, other emails are not.
+     */
+    public function test_token_allowance_is_limited_per_email_across_addresses(): void
+    {
+        $emails = ['victim@example.com', 'Victim@Example.com'];
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.$attempt])
+                ->postJson('/api/tokens', ['email' => $emails[$attempt % 2]])
+                ->assertUnprocessable();
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.6'])
+            ->postJson('/api/tokens', ['email' => 'victim@example.com'])
+            ->assertTooManyRequests()
+            ->assertHeader('X-RateLimit-Limit', '5')
+            ->assertHeader('Retry-After');
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.6'])
+            ->postJson('/api/tokens', ['email' => 'other@example.com'])
+            ->assertUnprocessable();
+
+        $this->travel(61)->seconds();
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.7'])
+            ->postJson('/api/tokens', ['email' => 'victim@example.com'])
+            ->assertUnprocessable();
+    }
+
+    /**
+     * A non-string email reaches validation instead of failing in the limiter.
+     */
+    public function test_array_email_is_rejected_by_validation(): void
+    {
+        $this->postJson('/api/tokens', ['email' => ['victim@example.com']])
+            ->assertUnprocessable();
+    }
 }

@@ -22,9 +22,9 @@ class TokenServiceTest extends TestCase
         Hash::swap(Mockery::mock(\Illuminate\Contracts\Hashing\Hasher::class));
         $container = new \Illuminate\Container\Container;
         \Illuminate\Container\Container::setInstance($container);
-        $container->singleton('translator', fn () => new class
+        $container->singleton('translator', fn (): object => new class
         {
-            public function get($key, $replace = [], $locale = null)
+            public function get($key, $replace = [], $locale = null): string
             {
                 return 'Invalid credentials';
             }
@@ -44,7 +44,7 @@ class TokenServiceTest extends TestCase
 
             public function createToken(string $name,
                 array $abilities = [], ?DateTimeInterface $expiresAt = null
-            ) {
+            ): object {
                 return new class
                 {
                     public string $plainTextToken = 'plain-token';

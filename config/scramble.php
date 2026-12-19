@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
+use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
 
 return [
     /*
@@ -17,6 +18,8 @@ return [
      */
     'api_domain' => null,
 
+    'security_strategy' => MiddlewareAuthSecurityStrategy::class,
+
     /*
      * The path where your OpenAPI specification will be exported.
      */
@@ -26,7 +29,7 @@ return [
         /*
          * API version.
          */
-        'version' => env('API_VERSION', '1.2.0'),
+        'version' => env('API_VERSION', '2.0.0'),
 
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).

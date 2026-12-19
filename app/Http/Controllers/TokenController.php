@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Exceptions\User\UserInvalidCredentialsException;
+use App\Models\User;
 use App\Services\TokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -28,7 +30,7 @@ class TokenController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:5'],
+            'password' => ['required', 'string'],
         ]);
 
         try {
@@ -40,6 +42,23 @@ class TokenController extends Controller
             ]);
         } catch (UserInvalidCredentialsException $e) {
             return $this->errorResponse($e->getMessage(), Response::HTTP_UNAUTHORIZED);
+        } catch (Throwable $e) {
+            return $this->serverErrorResponse($e);
+        }
+    }
+
+    /**
+     * Revoke the token used for this request.
+     */
+    public function destroy(Request $request): Response
+    {
+        try {
+            $user = $request->user();
+            throw_unless($user instanceof User, LogicException::class, 'Authenticated user is required.');
+
+            $this->tokenService->revokeCurrentToken($user);
+
+            return response()->noContent();
         } catch (Throwable $e) {
             return $this->serverErrorResponse($e);
         }

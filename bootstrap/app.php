@@ -6,8 +6,9 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Env;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -22,3 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson()
         );
     })->create();
+
+if (Env::get('APP_ENV') === 'testing'
+    && ! is_file($app->environmentFilePath().'.testing')
+    && ! is_file($app->environmentFilePath())) {
+    $app->loadEnvironmentFrom('tests/environment.example');
+}
+
+return $app;

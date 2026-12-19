@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Http\Controllers\TokenController;
+use App\Models\User;
 use App\Services\TokenService;
 use Closure;
 use Exception;
@@ -128,9 +129,9 @@ class TokenControllerTest extends TestCase
             }
         });
 
-        $c->singleton('translator', fn () => new class
+        $c->singleton('translator', fn (): object => new class
         {
-            public function get($k)
+            public function get($k): string
             {
                 return 'ok';
             }
@@ -167,6 +168,34 @@ class TokenControllerTest extends TestCase
 
         $this->assertSame(['data' => ['token' => 'tok123']],
             $resp->getData(true));
+    }
+
+    public function test_destroy_revokes_the_authenticated_users_current_token(): void
+    {
+        $user = new User;
+        $request = Mockery::mock(Request::class);
+        $request->shouldReceive('user')->once()->andReturn($user);
+
+        $service = Mockery::mock(TokenService::class);
+        $service->shouldReceive('revokeCurrentToken')->once()->with($user);
+
+        $response = new TokenController($service)->destroy($request);
+
+        $this->assertSame(204, $response->getStatusCode());
+    }
+
+    public function test_destroy_returns_server_error_when_user_is_missing(): void
+    {
+        $request = Mockery::mock(Request::class);
+        $request->shouldReceive('user')->once()->andReturnNull();
+
+        $service = Mockery::mock(TokenService::class);
+        $service->shouldNotReceive('revokeCurrentToken');
+
+        $response = new TokenController($service)->destroy($request);
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertSame(['error' => 'ok'], $response->getData(true));
     }
 
     public function test_create_handles_authenticate_exception(): void

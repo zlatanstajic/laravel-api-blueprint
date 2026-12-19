@@ -13,7 +13,7 @@ use Tests\TestCase;
 class ApiAuthenticationTest extends TestCase
 {
     /**
-     * All methods exposed by the todo resource routes.
+     * All protected operations: the todo resource routes and token revocation.
      *
      * @return array<string, array{string, string}>
      */
@@ -26,14 +26,15 @@ class ApiAuthenticationTest extends TestCase
             'replace' => ['PUT', '/api/todos/1'],
             'update' => ['PATCH', '/api/todos/1'],
             'delete' => ['DELETE', '/api/todos/1'],
+            'revoke token' => ['DELETE', '/api/tokens/current'],
         ];
     }
 
     /**
-     * Every todo operation rejects a missing token before reaching persistence.
+     * Every protected operation rejects a missing token before reaching persistence.
      */
     #[DataProvider('protectedRequests')]
-    public function test_all_todo_operations_require_authentication(string $method, string $uri): void
+    public function test_all_protected_operations_require_authentication(string $method, string $uri): void
     {
         $this->call($method, $uri)
             ->assertUnauthorized()
