@@ -8,9 +8,11 @@ use App\Exceptions\Todo\TodoDeleteFailedException;
 use App\Exceptions\Todo\TodoNotFoundException;
 use App\Http\Controllers\TodoController;
 use App\Models\Todo;
+use App\Models\User;
 use App\Services\TodoService;
 use Closure;
 use Exception;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\JsonResponse;
@@ -270,7 +272,8 @@ class TodoControllerTest extends TestCase
         $request->shouldReceive('validate')->once()
             ->andReturn($data);
 
-        $user = (object) ['id' => 7];
+        $user = new User;
+        $user->id = 7;
         $request->shouldReceive('user')->once()->andReturn($user);
 
         $created = new Todo;
@@ -288,6 +291,22 @@ class TodoControllerTest extends TestCase
 
         $this->assertInstanceOf(JsonResponse::class, $resp);
         $this->assertSame(201, $resp->getStatusCode(), print_r($resp->getData(true), true));
+    }
+
+    public function test_store_rejects_request_without_authenticated_user(): void
+    {
+        $request = Mockery::mock(Request::class);
+        $request->shouldReceive('validate')->once()->andReturn(['title' => 'x']);
+        $request->shouldReceive('user')->once()->andReturn(null);
+
+        $service = Mockery::mock(TodoService::class);
+        $service->shouldReceive('createTodo')->never();
+
+        $controller = new TodoController($service);
+
+        $this->expectException(AuthenticationException::class);
+
+        $controller->store($request);
     }
 
     public function test_update_calls_service_and_returns_resource(): void
@@ -376,7 +395,9 @@ class TodoControllerTest extends TestCase
 
         $request = Mockery::mock(Request::class);
         $request->shouldReceive('validate')->once()->andReturn($data);
-        $request->shouldReceive('user')->once()->andReturn((object) ['id' => 1]);
+        $user = new User;
+        $user->id = 1;
+        $request->shouldReceive('user')->once()->andReturn($user);
 
         $service = Mockery::mock(TodoService::class);
         $service->shouldReceive('createTodo')

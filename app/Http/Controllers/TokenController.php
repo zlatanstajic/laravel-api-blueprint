@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Exceptions\User\UserInvalidCredentialsException;
+use App\Models\User;
 use App\Services\TokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,7 +52,10 @@ class TokenController extends Controller
     public function destroy(Request $request): Response
     {
         try {
-            $this->tokenService->revokeCurrentToken($request->user());
+            $user = $request->user();
+            assert($user instanceof User);
+
+            $this->tokenService->revokeCurrentToken($user);
 
             return response()->noContent();
         } catch (Throwable $e) {

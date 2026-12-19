@@ -7,7 +7,9 @@ namespace App\Http\Controllers;
 use App\Exceptions\Todo\TodoDeleteFailedException;
 use App\Exceptions\Todo\TodoNotFoundException;
 use App\Http\Resources\TodoResource;
+use App\Models\User;
 use App\Services\TodoService;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,7 +75,11 @@ class TodoController extends Controller
             'completed' => ['boolean'],
         ]);
 
-        $data['user_id'] = $request->user()->id;
+        $user = $request->user();
+
+        throw_unless($user instanceof User, AuthenticationException::class);
+
+        $data['user_id'] = $user->id;
 
         try {
             return $this->successResponse(

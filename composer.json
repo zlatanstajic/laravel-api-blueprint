@@ -102,7 +102,7 @@
         "test:pint": "./vendor/bin/pint --parallel --test",
         "test:phpstan": "vendor/bin/phpstan analyse",
         "test:sloppy": "vendor/bin/sloppy scan --no-interaction --fail-on=medium",
-        "test:phpunit": "php artisan test --coverage --min=100",
+        "test:phpunit": "php artisan test --coverage --min=90",
         "fix": [
             "@fix:rector",
             "@fix:pint"

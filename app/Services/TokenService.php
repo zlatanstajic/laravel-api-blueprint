@@ -44,6 +44,8 @@ class TokenService
 
     /**
      * Verify user password.
+     *
+     * @phpstan-assert-if-true User $user
      */
     private function verifyPassword(?User $user, #[SensitiveParameter] string $password): bool
     {

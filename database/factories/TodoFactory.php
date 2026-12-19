@@ -20,7 +20,7 @@ class TodoFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var string
+     * @var class-string<Todo>
      */
     #[Override]
     protected $model = Todo::class;

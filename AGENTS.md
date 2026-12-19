@@ -70,7 +70,7 @@ php artisan test --compact --filter=test_name
 ## Conventions
 
 - Every PHP file starts with `declare(strict_types=1);`. Rector's PHP sets and the Laravel set list run in the gate, so hand-written code that Rector would rewrite fails `composer test:rector`; run `composer fix` first.
-- PHPStan runs at level 6 over `app` with Larastan. Do not add entries to `ignoreErrors`; fix the type instead.
+- PHPStan runs at level 8 over `app`, `database` and `routes` with Larastan. Do not add `ignoreErrors` entries or a baseline; fix the type instead.
 - Formatting is Laravel Pint with the custom rules in [`pint.json`](pint.json). Classes and public methods carry short docblocks — match the surrounding density rather than stripping them.
 - Routes live in `routes/api.php` under a `throttle:60,1,api:` group, with a stricter `throttle:3,1,tokens:` on `POST /api/tokens`, plus the `tokens-email` named limiter registered in `AppServiceProvider`, which counts every attempt per lowercased email address across IPs. Keep the key prefixes distinct so the counters cannot collide. Named routes follow `resource.action`.
 - The default database is SQLite at `database/database.sqlite`, created by `composer setup`. `composer setup` runs `migrate:fresh` and destroys existing local data.

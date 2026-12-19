@@ -10,15 +10,15 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
-Artisan::command('docs:build {--path=build/docs : The directory to build the documentation into}', function (Generator $generator): void {
+Artisan::command('docs:build {--path=build/docs : The directory to build the documentation into}', function (Generator $generator, string $path): void {
     $config = Scramble::getGeneratorConfig('default');
     $result = $generator->generate($config);
     $specification = $result->spec();
 
-    $path = base_path((string) $this->option('path'));
+    $path = base_path($path);
 
     File::ensureDirectoryExists($path);
-    File::put($path.'/api.json', json_encode($specification, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    File::put($path.'/api.json', json_encode($specification, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     File::copy(base_path('assets/img/docs-favicon.svg'), $path.'/favicon.svg');
 
     $devToolsEnabled = config('scramble.dev_tools.enabled');
